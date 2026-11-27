@@ -22,6 +22,8 @@ import {
   WalletPayoutEmblem,
 } from "@/components/Emblems";
 
+const ITEMS_PER_PAGE = 3;
+
 export default function HomePage() {
   const { t, language } = useLanguage();
 
@@ -29,6 +31,7 @@ export default function HomePage() {
   const [transactions, setTransactions] = useState<VendingTransaction[]>([]);
   const [redeems, setRedeems] = useState<RedeemTransaction[]>([]);
   const [activeTab, setActiveTab] = useState<"deposit" | "withdraw">("deposit");
+  const [historyPage, setHistoryPage] = useState(1);
 
   useEffect(() => {
     const sync = () => {
@@ -50,12 +53,17 @@ export default function HomePage() {
     return t.paperName;
   };
 
-  const renderTrashEmblem = (id: string, size = 30) => {
-    const colorClass = "text-st-primary";
-    if (id === "can") return <CanEmblem size={size} className={colorClass} />;
-    if (id === "snack") return <SnackEmblem size={size} className={colorClass} />;
-    return <PaperEmblem size={size} className={colorClass} />;
+  const getTrashImage = (id: string) => {
+    if (id === "can") return "/trash-can.jpg";
+    if (id === "snack") return "/trash-snack.jpg";
+    return "/trash-paper.jpg";
   };
+
+  const currentList = activeTab === "deposit" ? transactions : redeems;
+  const totalPages = Math.max(1, Math.ceil(currentList.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(historyPage, totalPages);
+  const paginatedDeposits = transactions.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
+  const paginatedRedeems = redeems.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen bg-st-cream text-st-text">
@@ -164,8 +172,12 @@ export default function HomePage() {
                 className="p-5 rounded-xl border-2 border-st-dark bg-st-card flex flex-col justify-between st-shadow transition hover:-translate-y-0.5"
               >
                 <div>
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-3 bg-st-pale">
-                    {renderTrashEmblem(trash.id, 28)}
+                  <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-3 bg-white border-2 border-st-border-muted p-1.5 overflow-hidden">
+                    <img
+                      src={getTrashImage(trash.id)}
+                      alt={getTrashTitle(trash.id)}
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <h3 className="text-base font-bold text-st-text">{getTrashTitle(trash.id)}</h3>
                 </div>
@@ -182,49 +194,59 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* RIWAYAT */}
+      {/* RIWAYAT TRANSAKSI (COMPACT & PAGINATED) */}
       <section id="history" className="py-12 px-6 border-t-2 border-st-dark">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <div className="text-center space-y-2">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider block text-st-amber">
-              {language === "en" ? "Live Activity Feed" : "Histori Real-Time"}
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-st-text">
-              {language === "en" ? "Recent Transactions" : "Riwayat Transaksi Terkini"}
-            </h2>
+        <div className="max-w-3xl mx-auto space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider block text-st-amber">
+                {language === "en" ? "Live Activity Feed" : "Histori Real-Time"}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-st-text">
+                {language === "en" ? "Recent Transactions" : "Riwayat Transaksi Terkini"}
+              </h2>
+            </div>
 
-            <div className="pt-3 flex items-center justify-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab("deposit")}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border-2 active:scale-[0.97] ${
+                onClick={() => {
+                  setActiveTab("deposit");
+                  setHistoryPage(1);
+                }}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border-2 active:scale-[0.97] ${
                   activeTab === "deposit"
                     ? "bg-st-pale border-st-primary text-st-primary shadow-sm"
                     : "bg-st-card border-st-border-muted text-st-text-muted hover:border-st-light"
                 }`}
               >
-                <ScaleEmblem size={15} />
-                <span>{language === "en" ? "Waste Deposits" : "Setoran Sampah"}</span>
+                <ScaleEmblem size={14} />
+                <span>{language === "en" ? "Deposits" : "Setoran"}</span>
+                <span className="text-[10px] font-mono opacity-75">({transactions.length})</span>
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("withdraw")}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border-2 active:scale-[0.97] ${
+                onClick={() => {
+                  setActiveTab("withdraw");
+                  setHistoryPage(1);
+                }}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border-2 active:scale-[0.97] ${
                   activeTab === "withdraw"
                     ? "bg-st-amber-light border-st-amber text-st-amber shadow-sm"
                     : "bg-st-card border-st-border-muted text-st-text-muted hover:border-amber-400"
                 }`}
               >
-                <WalletPayoutEmblem size={15} />
-                <span>{language === "en" ? "Cash Payouts" : "Pencairan Saldo"}</span>
+                <WalletPayoutEmblem size={14} />
+                <span>{language === "en" ? "Payouts" : "Pencairan"}</span>
+                <span className="text-[10px] font-mono opacity-75">({redeems.length})</span>
               </button>
             </div>
           </div>
 
           {activeTab === "deposit" && (
-            <div className="space-y-3 animate-page-fade">
+            <div className="space-y-2.5 animate-page-fade">
               {transactions.length === 0 ? (
-                <div className="p-8 rounded-xl border-2 border-st-dark bg-st-card text-center space-y-2 st-shadow">
+                <div className="p-6 rounded-xl border-2 border-st-dark bg-st-card text-center space-y-2 st-shadow">
                   <p className="text-xs text-st-text-muted">
                     {language === "en" ? "No waste deposit records yet." : "Belum ada riwayat setoran sampah."}
                   </p>
@@ -233,39 +255,29 @@ export default function HomePage() {
                   </Link>
                 </div>
               ) : (
-                transactions.slice(0, 6).map((tx, idx) => {
+                paginatedDeposits.map((tx, idx) => {
                   const typeLower = String(tx.trashType || "").toLowerCase();
                   const isCan = typeLower.includes("kaleng") || typeLower.includes("can");
                   const isPaper = typeLower.includes("kertas") || typeLower.includes("paper");
                   return (
                     <div
                       key={tx.id || idx}
-                      className="p-4 rounded-xl border-2 border-st-border-muted bg-st-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition hover:border-st-dark"
+                      className="px-4 py-3 rounded-xl border-2 border-st-border-muted bg-st-card flex items-center justify-between gap-3 transition hover:border-st-dark"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-st-pale text-st-primary">
-                          {isCan ? <CanEmblem size={20} /> : isPaper ? <PaperEmblem size={20} /> : <SnackEmblem size={20} />}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-st-pale text-st-primary">
+                          {isCan ? <CanEmblem size={18} /> : isPaper ? <PaperEmblem size={18} /> : <SnackEmblem size={18} />}
                         </div>
-                        <div>
-                          <div className="text-sm font-bold truncate max-w-[200px] text-st-text">{tx.trashType}</div>
-                          <div className="text-xs font-mono text-st-text-muted">{tx.userName} • {tx.createdAt}</div>
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-bold truncate text-st-text">{tx.trashType}</div>
+                          <div className="text-[11px] font-mono text-st-text-muted truncate">{tx.userName} • {tx.createdAt}</div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-6">
-                        <div className="text-right">
-                          <span className="text-[10px] uppercase font-mono block text-st-text-muted">
-                            {language === "en" ? "Weight" : "Berat"}
-                          </span>
-                          <span className="text-xs font-mono font-bold text-st-primary tabular-nums">{tx.weightGram} g</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-[10px] uppercase font-mono block text-st-text-muted">
-                            {language === "en" ? "Coins" : "Koin"}
-                          </span>
-                          <span className="text-sm font-mono font-bold inline-flex items-center gap-1 text-st-amber tabular-nums">
-                            <CoinEmblem size={13} />+{tx.earnedCoins}
-                          </span>
-                        </div>
+                      <div className="flex items-center gap-4 shrink-0">
+                        <span className="text-xs font-mono font-bold text-st-primary tabular-nums">{tx.weightGram}g</span>
+                        <span className="text-xs sm:text-sm font-mono font-bold inline-flex items-center gap-1 text-st-amber tabular-nums">
+                          <CoinEmblem size={13} />+{tx.earnedCoins}
+                        </span>
                       </div>
                     </div>
                   );
@@ -275,9 +287,9 @@ export default function HomePage() {
           )}
 
           {activeTab === "withdraw" && (
-            <div className="space-y-3 animate-page-fade">
+            <div className="space-y-2.5 animate-page-fade">
               {redeems.length === 0 ? (
-                <div className="p-8 rounded-xl border-2 border-st-dark bg-st-card text-center space-y-2 st-shadow">
+                <div className="p-6 rounded-xl border-2 border-st-dark bg-st-card text-center space-y-2 st-shadow">
                   <p className="text-xs text-st-text-muted">
                     {language === "en" ? "No cash payout records yet." : "Belum ada riwayat penarikan saldo."}
                   </p>
@@ -286,38 +298,61 @@ export default function HomePage() {
                   </Link>
                 </div>
               ) : (
-                redeems.slice(0, 6).map((item, idx) => (
-                  <div key={item.id || idx} className="p-4 rounded-xl border-2 border-st-border-muted bg-st-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition hover:border-st-dark">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-st-amber-light text-st-amber">
-                        <WalletPayoutEmblem size={20} />
+                paginatedRedeems.map((item, idx) => (
+                  <div
+                    key={item.id || idx}
+                    className="px-4 py-3 rounded-xl border-2 border-st-border-muted bg-st-card flex items-center justify-between gap-3 transition hover:border-st-dark"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-st-amber-light text-st-amber">
+                        <WalletPayoutEmblem size={18} />
                       </div>
-                      <div>
-                        <div className="text-sm font-bold flex items-center gap-2 text-st-text">
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold flex items-center gap-2 text-st-text">
                           <span>{item.ewalletType}</span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-st-pale text-st-primary font-semibold">
-                            <span className="w-1.5 h-1.5 rounded-full bg-st-primary"></span>
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-st-pale text-st-primary font-semibold">
                             Berhasil
                           </span>
                         </div>
-                        <div className="text-xs font-mono text-st-text-muted">
+                        <div className="text-[11px] font-mono text-st-text-muted truncate">
                           {item.userName} ({item.phone}) • {item.createdAt}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase font-mono block text-st-text-muted">Koin</span>
-                        <span className="text-xs font-mono font-bold text-st-amber tabular-nums">-🪙 {item.coinsExchanged}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase font-mono block text-st-text-muted">Rupiah</span>
-                        <span className="text-sm font-mono font-bold text-st-primary tabular-nums">Rp{item.rupiahReceived.toLocaleString("id-ID")}</span>
-                      </div>
+                    <div className="flex items-center gap-4 shrink-0">
+                      <span className="text-xs font-mono font-bold text-st-amber tabular-nums">-{item.coinsExchanged}🪙</span>
+                      <span className="text-xs sm:text-sm font-mono font-bold text-st-primary tabular-nums">
+                        Rp{item.rupiahReceived.toLocaleString("id-ID")}
+                      </span>
                     </div>
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {/* Compact Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border-2 border-st-border-muted bg-st-card text-xs font-mono font-bold text-st-text disabled:opacity-40 cursor-pointer hover:border-st-dark"
+              >
+                ← Prev
+              </button>
+              <span className="text-xs font-mono text-st-text-muted tabular-nums">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setHistoryPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 rounded-lg border-2 border-st-border-muted bg-st-card text-xs font-mono font-bold text-st-text disabled:opacity-40 cursor-pointer hover:border-st-dark"
+              >
+                Next →
+              </button>
             </div>
           )}
         </div>

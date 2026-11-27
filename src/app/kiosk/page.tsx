@@ -15,9 +15,6 @@ import {
 } from "@/lib/storage";
 import { useLanguage } from "@/lib/language";
 import {
-  CanEmblem,
-  SnackEmblem,
-  PaperEmblem,
   ScaleEmblem,
   CoinEmblem,
   WalletPayoutEmblem,
@@ -42,13 +39,15 @@ interface DepositReceiptSummary {
   breakdown: { type: TrashCategory; label: string; grams: number; coins: number }[];
 }
 
+const MAX_BIN_GRAMS = 5000; // 5 Kg max per compartment
+
 const SAMPLE_ITEMS: { type: TrashCategory; nameId: string; nameEn: string; minW: number; maxW: number }[] = [
-  { type: "can", nameId: "Kaleng Soda", nameEn: "Soda Can", minW: 14, maxW: 20 },
-  { type: "can", nameId: "Kaleng Kopi", nameEn: "Coffee Can", minW: 18, maxW: 26 },
-  { type: "snack", nameId: "Bungkus Snack", nameEn: "Snack Pack", minW: 5, maxW: 10 },
-  { type: "snack", nameId: "Kemasan Biskuit", nameEn: "Biscuit Pouch", minW: 8, maxW: 14 },
-  { type: "paper", nameId: "Kardus Lipat", nameEn: "Cardboard", minW: 12, maxW: 24 },
-  { type: "paper", nameId: "Kertas HVS", nameEn: "Scrap Paper", minW: 8, maxW: 16 },
+  { type: "can", nameId: "Kaleng Soda", nameEn: "Soda Can", minW: 15, maxW: 22 },
+  { type: "can", nameId: "Kaleng Kopi", nameEn: "Coffee Can", minW: 18, maxW: 28 },
+  { type: "snack", nameId: "Bungkus Snack", nameEn: "Snack Pack", minW: 6, maxW: 12 },
+  { type: "snack", nameId: "Kemasan Biskuit", nameEn: "Biscuit Pouch", minW: 9, maxW: 15 },
+  { type: "paper", nameId: "Kardus Lipat", nameEn: "Cardboard", minW: 14, maxW: 26 },
+  { type: "paper", nameId: "Kertas HVS", nameEn: "Scrap Paper", minW: 10, maxW: 18 },
 ];
 
 const EWALLET_OPTIONS = [
@@ -56,6 +55,14 @@ const EWALLET_OPTIONS = [
   { id: "OVO", logo: "/ewallet-ovo.png", alt: "OVO" },
   { id: "DANA", logo: "/ewallet-dana.png", alt: "DANA" },
 ];
+
+function CrusherGear({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 1l1.8 2.8 3.2-.8.4 3.3 3.2.8-1.1 3.1 2.5 2.1-2.5 2.1 1.1 3.1-3.2.8-.4 3.3-3.2-.8L12 23l-1.8-2.8-3.2.8-.4-3.3-3.2-.8 1.1-3.1L3 12l2.5-2.1-1.1-3.1 3.2-.8.4-3.3 3.2.8L12 1zm0 7a4 4 0 100 8 4 4 0 000-8z" />
+    </svg>
+  );
+}
 
 export default function KioskPage() {
   const router = useRouter();
@@ -68,43 +75,46 @@ export default function KioskPage() {
   const [trayItems, setTrayItems] = useState<TrashItem[]>([]);
   const nextIdRef = useRef(1);
   const [binGrams, setBinGrams] = useState<Record<TrashCategory, number>>({ can: 0, snack: 0, paper: 0 });
+  const [storedBinGrams, setStoredBinGrams] = useState<Record<TrashCategory, number>>({ can: 320, snack: 180, paper: 450 });
   const [draggedItem, setDraggedItem] = useState<TrashItem | null>(null);
   const [hoverSlot, setHoverSlot] = useState<TrashCategory | null>(null);
-  const [scanningSlot, setScanningSlot] = useState<TrashCategory | null>(null);
+  const [crushingSlot, setCrushingSlot] = useState<TrashCategory | null>(null);
   const [lcdMessage, setLcdMessage] = useState<{ text: string; tone: "idle" | "ok" | "warn" }>({
-    text: "READY • SILAKAN MASUKKAN SAMPAH",
+    text: "READY • SERET SAMPAH KE LUBANG MESIN",
     tone: "idle",
   });
   const [coinAnimating, setCoinAnimating] = useState(false);
 
   // DEPOSIT PROCESSING MODAL STATE
-  const [depositStep, setDepositStep] = useState<number>(0); // 0 = idle, 1..3 = loading steps
+  const [depositStep, setDepositStep] = useState<number>(0);
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptData, setReceiptData] = useState<DepositReceiptSummary | null>(null);
 
-  // WITHDRAW STATE
-  const [coinInput, setCoinInput] = useState<string>("500");
+  // WITHDRAW STATE (default empty string, not 500)
+  const [coinInput, setCoinInput] = useState<string>("");
   const [withdrawEwallet, setWithdrawEwallet] = useState<string>("GoPay");
   const [withdrawPhone, setWithdrawPhone] = useState<string>("");
-  const [withdrawStep, setWithdrawStep] = useState<number>(0); // 0 = idle, 1..3 = loading steps
+  const [withdrawStep, setWithdrawStep] = useState<number>(0);
   const [showWithdrawReceipt, setShowWithdrawReceipt] = useState(false);
   const [withdrawReceiptData, setWithdrawReceiptData] = useState<RedeemTransaction | null>(null);
   const [withdrawError, setWithdrawError] = useState<string>("");
 
-  const createRandomItem = useCallback((forcedType?: TrashCategory): TrashItem => {
-    const pool = forcedType ? SAMPLE_ITEMS.filter((s) => s.type === forcedType) : SAMPLE_ITEMS;
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    const weight = Math.floor(Math.random() * (picked.maxW - picked.minW + 1)) + picked.minW;
-    const id = nextIdRef.current++;
-    return {
-      id,
-      type: picked.type,
-      name: language === "en" ? picked.nameEn : picked.nameId,
-      weight,
-    };
-  }, [language]);
+  const createRandomItem = useCallback(
+    (forcedType?: TrashCategory): TrashItem => {
+      const pool = forcedType ? SAMPLE_ITEMS.filter((s) => s.type === forcedType) : SAMPLE_ITEMS;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const weight = Math.floor(Math.random() * (picked.maxW - picked.minW + 1)) + picked.minW;
+      const id = nextIdRef.current++;
+      return {
+        id,
+        type: picked.type,
+        name: language === "en" ? picked.nameEn : picked.nameId,
+        weight,
+      };
+    },
+    [language]
+  );
 
-  // Initial mixed items in tray
   useEffect(() => {
     setTrayItems([
       createRandomItem("can"),
@@ -140,13 +150,13 @@ export default function KioskPage() {
     return language === "en" ? "Paper" : "Kertas";
   };
 
-  const renderEmblem = (type: TrashCategory, size = 24, className = "") => {
-    if (type === "can") return <CanEmblem size={size} className={className} />;
-    if (type === "snack") return <SnackEmblem size={size} className={className} />;
-    return <PaperEmblem size={size} className={className} />;
+  const getTrashImage = (type: TrashCategory) => {
+    if (type === "can") return "/trash-can.jpg";
+    if (type === "snack") return "/trash-snack.jpg";
+    return "/trash-paper.jpg";
   };
 
-  // Handle item inserted into a machine slot
+  // Auto-crush and weigh when dropped into matching machine slot
   const handleInsertToSlot = useCallback(
     (item: TrashItem, targetSlot: TrashCategory) => {
       if (!user) return;
@@ -155,15 +165,26 @@ export default function KioskPage() {
         setLcdMessage({
           text:
             language === "en"
-              ? `SENSOR ALERT: ${item.name} belongs in ${getCategoryLabel(item.type)} slot!`
-              : `SENSOR: ${item.name} harus ke Slot ${getCategoryLabel(item.type)}!`,
+              ? `SENSOR REJECT: ${item.name} -> ${getCategoryLabel(item.type)} Slot!`
+              : `DITOLAK: ${item.name} harus ke Slot ${getCategoryLabel(item.type)}!`,
           tone: "warn",
         });
         return;
       }
 
-      // Accept item into slot
-      setScanningSlot(targetSlot);
+      if (storedBinGrams[targetSlot] + binGrams[targetSlot] + item.weight > MAX_BIN_GRAMS) {
+        setLcdMessage({
+          text:
+            language === "en"
+              ? `BIN FULL: ${getCategoryLabel(targetSlot)} compartment reached 5 Kg limit!`
+              : `PENUH: Kompartemen ${getCategoryLabel(targetSlot)} mencapai batas 5 Kg!`,
+          tone: "warn",
+        });
+        return;
+      }
+
+      // Start automatic crushing animation
+      setCrushingSlot(targetSlot);
       setTrayItems((prev) => {
         const remaining = prev.filter((i) => i.id !== item.id);
         return remaining.length < 3 ? [...remaining, createRandomItem()] : remaining;
@@ -176,15 +197,15 @@ export default function KioskPage() {
       }));
 
       setLcdMessage({
-        text: `DETECTED: ${item.name.toUpperCase()} • +${item.weight}g • +${earnedForItem} KOIN`,
+        text: `CRUSHING & WEIGHED: ${item.name.toUpperCase()} • +${item.weight}g • +${earnedForItem} KOIN`,
         tone: "ok",
       });
 
       setCoinAnimating(true);
       setTimeout(() => setCoinAnimating(false), 450);
-      setTimeout(() => setScanningSlot(null), 550);
+      setTimeout(() => setCrushingSlot(null), 650);
     },
-    [user, language, createRandomItem]
+    [user, language, createRandomItem, storedBinGrams, binGrams]
   );
 
   // Totals across 3 compartments
@@ -197,7 +218,7 @@ export default function KioskPage() {
   const numericCoinWithdraw = parseInt(coinInput, 10) || 0;
   const rupiahEstimated = numericCoinWithdraw * COIN_TO_RUPIAH_RATE;
 
-  // STEP 2: CONVERT WASTE TO COINS (Professional loading sequence)
+  // STEP 2: CONVERT WASTE TO COINS
   const handleSetor = () => {
     if (!user) {
       router.push("/login");
@@ -248,6 +269,12 @@ export default function KioskPage() {
         }
       });
 
+      setStoredBinGrams((prev) => ({
+        can: prev.can + binGrams.can,
+        snack: prev.snack + binGrams.snack,
+        paper: prev.paper + binGrams.paper,
+      }));
+
       setReceiptData({
         id: "RVM-" + Date.now().toString(36).toUpperCase(),
         formattedTime,
@@ -263,7 +290,7 @@ export default function KioskPage() {
     }, 1350);
   };
 
-  // STEP 3: WITHDRAW TO E-WALLET (Professional loading sequence)
+  // STEP 3: WITHDRAW TO E-WALLET
   const handleTukarUang = (e: React.FormEvent) => {
     e.preventDefault();
     setWithdrawError("");
@@ -311,7 +338,7 @@ export default function KioskPage() {
   return (
     <div className="min-h-screen py-8 sm:py-10 px-3.5 sm:px-6 bg-st-cream text-st-text">
       <div className="max-w-3xl mx-auto space-y-6">
-        {/* Header + Business Flow Stepper */}
+        {/* Header + Stepper */}
         <div className="text-center space-y-3 px-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{t.kioskTitle}</h1>
           <p className="text-xs text-st-text-muted">
@@ -332,14 +359,13 @@ export default function KioskPage() {
             )}
           </p>
 
-          {/* Compact 3-Step Flow Indicator */}
           <div className="flex items-center justify-center gap-2 text-[11px] font-mono pt-1 flex-wrap">
             <span className="px-2.5 py-1 rounded-md border border-st-dark bg-st-pale text-st-primary font-bold">
-              1. Drag/Pilah Sampah
+              1. Drag Sampah ke Mesin
             </span>
             <span className="text-st-text-muted">→</span>
             <span className="px-2.5 py-1 rounded-md border border-st-dark bg-st-card text-st-text font-semibold">
-              2. Tukar Koin
+              2. Auto-Hancur & Klaim Koin
             </span>
             <span className="text-st-text-muted">→</span>
             <span className="px-2.5 py-1 rounded-md border border-st-dark bg-st-amber-light text-st-amber font-bold">
@@ -374,40 +400,49 @@ export default function KioskPage() {
           </div>
         )}
 
-        {/* ===== UNIT REVERSE VENDING MACHINE (RVM) ===== */}
+        {/* ===== REALISTIC REVERSE VENDING MACHINE UNIT ===== */}
         <div
           id="timbang-section"
-          className={`rounded-2xl border-2 border-st-dark bg-st-card st-shadow-lg overflow-hidden transition ${
+          className={`rounded-2xl border-4 border-st-dark bg-st-card st-shadow-lg overflow-hidden transition ${
             !user ? "opacity-50 pointer-events-none select-none" : ""
           }`}
         >
-          {/* Machine Top Bezel */}
-          <div className="px-5 py-3.5 border-b-2 border-st-dark flex items-center justify-between bg-st-primary text-white">
+          {/* Machine Top Canopy */}
+          <div className="px-5 py-3.5 border-b-4 border-st-dark flex items-center justify-between bg-st-primary text-white">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse" />
-              <h2 className="text-sm sm:text-base font-extrabold tracking-wide uppercase">
-                RECOIN RVM-01 UNIT
-              </h2>
+              <span
+                className={`w-3 h-3 rounded-full border border-white/50 ${
+                  crushingSlot ? "bg-amber-300 animate-ping" : "bg-emerald-300 animate-pulse"
+                }`}
+              />
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold tracking-wide uppercase leading-none">
+                  RECOIN SMART RVM
+                </h2>
+                <span className="text-[10px] font-mono opacity-80">AUTO-SHREDDER &amp; LOAD CELL</span>
+              </div>
             </div>
-            <span className="text-[10px] font-mono bg-black/25 px-2.5 py-1 rounded border border-white/20">
-              SENSOR AKTIF
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono bg-black/25 px-2.5 py-1 rounded border border-white/20">
+                {crushingSlot ? "CRUSHING..." : "READY"}
+              </span>
+            </div>
           </div>
 
-          {/* Digital LCD Sensor Screen */}
-          <div className="p-4 sm:p-5 bg-st-cream-dark border-b-2 border-st-dark">
+          {/* Machine Digital LCD Screen */}
+          <div className="p-3.5 sm:p-4 bg-[#1a2c22] border-b-4 border-st-dark">
             <div
-              className={`rounded-xl border-2 border-st-dark p-3.5 font-mono transition-colors ${
+              className={`rounded-lg border-2 border-black/60 p-3 font-mono transition-colors ${
                 lcdMessage.tone === "warn"
                   ? "bg-red-950 text-red-300"
                   : lcdMessage.tone === "ok"
-                  ? "bg-[#0e261a] text-emerald-300"
-                  : "bg-[#11241a] text-emerald-400"
+                  ? "bg-[#092115] text-emerald-300"
+                  : "bg-[#0d1f16] text-emerald-400"
               }`}
             >
               <div className="flex items-center justify-between text-[10px] opacity-75 mb-1">
-                <span>OPTICAL + LOAD CELL SENSOR</span>
-                <span className="tabular-nums">TOTAL: {totalGrams}g</span>
+                <span>OPTICAL + CRUSHER SENSOR</span>
+                <span className="tabular-nums">SESSION: {totalGrams}g • +{totalCoinsEarned}🪙</span>
               </div>
               <div className="text-xs sm:text-sm font-bold tracking-wide truncate">
                 &gt; {lcdMessage.text}
@@ -415,13 +450,13 @@ export default function KioskPage() {
             </div>
           </div>
 
-          {/* 3 SORTING SLOTS (DROP ZONES ON THE VENDING MACHINE) */}
-          <div className="p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          {/* 3 MACHINE INTAKE CHAMBERS + AUTO CRUSHER */}
+          <div className="p-4 sm:p-5 bg-st-cream-dark/50 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-st-text-muted">
                 {language === "en"
-                  ? "Drag waste into the matching machine slot (or tap item)"
-                  : "Seret (drag) sampah ke lubang slot mesin yang sesuai (atau ketuk)"}
+                  ? "Drag trash into its matching machine chute (auto-crushed)"
+                  : "Seret sampah ke lubang mesin yang sesuai (otomatis hancur)"}
               </span>
               {totalGrams > 0 && (
                 <button
@@ -430,20 +465,21 @@ export default function KioskPage() {
                     setBinGrams({ can: 0, snack: 0, paper: 0 });
                     setLcdMessage({ text: "TIMBANGAN DIRESET • READY", tone: "idle" });
                   }}
-                  className="text-[10px] font-mono font-bold px-2 py-1 rounded border border-st-border-muted text-st-text-muted hover:text-red-500 cursor-pointer"
+                  className="text-[10px] font-mono font-bold px-2.5 py-1 rounded border border-st-border-muted bg-st-card text-st-text-muted hover:text-red-500 cursor-pointer"
                 >
-                  Reset
+                  Reset Sesi
                 </button>
               )}
             </div>
 
-            {/* 3 Machine Intake Slots */}
             <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
               {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
                 const isHover = hoverSlot === slot;
-                const isScanning = scanningSlot === slot;
-                const grams = binGrams[slot];
-                const coins = Math.round((grams / 10) * getRate(slot));
+                const isCrushing = crushingSlot === slot;
+                const sessionG = binGrams[slot];
+                const sessionCoins = Math.round((sessionG / 10) * getRate(slot));
+                const totalStored = storedBinGrams[slot] + sessionG;
+                const fillPct = Math.min(100, Math.round((totalStored / MAX_BIN_GRAMS) * 100));
 
                 return (
                   <div
@@ -461,63 +497,110 @@ export default function KioskPage() {
                         setDraggedItem(null);
                       }
                     }}
-                    className={`relative rounded-xl border-2 p-3 sm:p-4 flex flex-col items-center text-center transition-all overflow-hidden ${
+                    className={`relative rounded-xl border-2 p-2.5 sm:p-3.5 flex flex-col items-center text-center transition-all overflow-hidden ${
                       isHover
                         ? "border-st-primary bg-st-pale scale-[1.03] ring-2 ring-st-primary/40"
-                        : isScanning
+                        : isCrushing
                         ? "border-st-amber bg-st-amber-light"
-                        : "border-st-dark bg-st-cream"
+                        : "border-st-dark bg-st-card"
                     }`}
                   >
-                    {/* Laser scan beam when receiving item */}
-                    {isScanning && (
-                      <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-scan-beam pointer-events-none z-10" />
-                    )}
-
-                    {/* Circular Intake Hole */}
-                    <div
-                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border-4 flex items-center justify-center mb-2 transition-transform ${
-                        isHover
-                          ? "border-st-primary bg-st-dark text-white scale-110"
-                          : "border-st-dark bg-[#0e2218] text-emerald-300"
-                      }`}
-                    >
-                      {renderEmblem(slot, 24)}
-                    </div>
-
-                    <div className="text-xs sm:text-sm font-extrabold text-st-text">
+                    {/* Label Slot di Atas Lubang */}
+                    <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-st-text mb-1">
                       {getCategoryLabel(slot)}
                     </div>
-                    <div className="text-[10px] font-mono text-st-amber font-bold">
-                      {getRate(slot)} Koin / 10g
+                    <div className="text-[10px] font-mono font-bold text-st-amber mb-2">
+                      {getRate(slot)} Koin/10g
                     </div>
 
-                    {/* Compartment Weight Meter */}
-                    <div className="w-full mt-2.5 pt-2 border-t border-st-border-muted flex items-center justify-between text-[11px] font-mono tabular-nums">
-                      <span className="font-bold text-st-primary">{grams}g</span>
-                      <span className="font-bold text-st-amber">+{coins}🪙</span>
+                    {/* Lubang Masuk Mesin (Intake Chute) + Gambar Referensi */}
+                    <div
+                      className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 flex items-center justify-center mb-2 transition-transform overflow-hidden ${
+                        isHover
+                          ? "border-st-primary bg-[#0e261a] scale-105"
+                          : "border-st-dark bg-[#111e17]"
+                      }`}
+                    >
+                      {/* Laser beam when crushing */}
+                      {isCrushing && (
+                        <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+                      )}
+
+                      {/* Animasi sampah masuk & tergencet */}
+                      {isCrushing ? (
+                        <img
+                          src={getTrashImage(slot)}
+                          alt={getCategoryLabel(slot)}
+                          className="w-11 h-11 object-contain rounded-md animate-crush-squash z-10"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 p-1 flex items-center justify-center opacity-85">
+                          <img
+                            src={getTrashImage(slot)}
+                            alt={getCategoryLabel(slot)}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Ruang Crusher Transparan (Gigi Penghancur) */}
+                    <div className="w-full rounded-lg border border-st-dark bg-[#16261d] py-1.5 px-2 mb-2 flex items-center justify-center gap-1.5">
+                      <CrusherGear
+                        className={`w-4 h-4 text-emerald-400 ${isCrushing ? "animate-crush-spin" : "opacity-60"}`}
+                      />
+                      <span className="text-[9px] font-mono text-emerald-200 uppercase tracking-wider">
+                        {isCrushing ? "CRUSHING" : "CRUSHER"}
+                      </span>
+                      <CrusherGear
+                        className={`w-4 h-4 text-emerald-400 ${isCrushing ? "animate-crush-spin-rev" : "opacity-60"}`}
+                      />
+                    </div>
+
+                    {/* Kapasitas Bin Maksimum (Max 5 Kg) */}
+                    <div className="w-full space-y-1">
+                      <div className="flex justify-between text-[9px] font-mono text-st-text-muted tabular-nums">
+                        <span>Bin: {(totalStored / 1000).toFixed(2)}kg</span>
+                        <span>Max 5kg</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-st-cream-dark overflow-hidden border border-st-border-muted">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            fillPct > 85 ? "bg-red-500" : "bg-st-primary"
+                          }`}
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Hasil Sesi Kompartemen Ini */}
+                    <div className="w-full mt-2 pt-1.5 border-t border-st-border-muted flex items-center justify-between text-[11px] font-mono tabular-nums">
+                      <span className="font-bold text-st-primary">+{sessionG}g</span>
+                      <span className="font-bold text-st-amber">+{sessionCoins}🪙</span>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            {/* MIXED TRASH TRAY (DRAGGABLE ITEMS) */}
-            <div className="rounded-xl border-2 border-dashed border-st-dark/50 bg-st-cream-dark p-3.5 sm:p-4 space-y-2.5">
+            {/* BAKI SAMPAH ASLI (DRAGGABLE REAL TRASH ITEMS) */}
+            <div className="rounded-xl border-2 border-dashed border-st-dark/60 bg-st-card p-3.5 sm:p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-st-text-muted">
-                  {language === "en" ? "Recyclables Tray (Mixed)" : "Baki Sampah Kamu (Campuran)"}
+                  {language === "en"
+                    ? "Your Trash Tray (Drag to machine or tap)"
+                    : "Sampah Kamu (Seret ke lubang mesin atau ketuk)"}
                 </span>
                 <button
                   type="button"
                   onClick={() => setTrayItems((prev) => [...prev.slice(-7), createRandomItem()])}
                   className="px-2.5 py-1 rounded-lg bg-st-primary text-white text-[10px] font-bold border border-st-dark hover:opacity-90 active:scale-95 cursor-pointer"
                 >
-                  + {language === "en" ? "Spawn Trash" : "Tambah Sampah"}
+                  + {language === "en" ? "More Trash" : "Tambah Sampah"}
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 {trayItems.map((item) => (
                   <div
                     key={item.id}
@@ -528,11 +611,16 @@ export default function KioskPage() {
                       setHoverSlot(null);
                     }}
                     onClick={() => handleInsertToSlot(item, item.type)}
-                    title="Drag ke slot mesin atau klik untuk langsung masukkan"
-                    className="group rounded-xl border-2 border-st-dark bg-st-card p-2.5 flex flex-col items-center justify-center text-center cursor-grab active:cursor-grabbing hover:-translate-y-1 hover:border-st-primary active:scale-95 st-shadow-sm select-none animate-scale-up"
+                    title="Drag ke lubang mesin atau klik untuk masukkan otomatis"
+                    className="group rounded-xl border-2 border-st-dark bg-st-cream p-2 flex flex-col items-center justify-center text-center cursor-grab active:cursor-grabbing hover:-translate-y-1 hover:border-st-primary active:scale-95 st-shadow-sm select-none animate-scale-up"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-st-pale text-st-primary flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
-                      {renderEmblem(item.type, 22)}
+                    <div className="w-14 h-14 rounded-lg bg-white border border-st-border-muted p-1 flex items-center justify-center mb-1.5 overflow-hidden group-hover:scale-105 transition-transform">
+                      <img
+                        src={getTrashImage(item.type)}
+                        alt={item.name}
+                        draggable={false}
+                        className="w-full h-full object-contain pointer-events-none"
+                      />
                     </div>
                     <span className="text-[10px] font-bold text-st-text leading-tight line-clamp-1">
                       {item.name}
@@ -547,7 +635,7 @@ export default function KioskPage() {
           </div>
 
           {/* MACHINE SCALE SUMMARY & CONVERT TO COINS BUTTON */}
-          <div className="px-5 py-4 bg-st-cream-dark border-t-2 border-st-dark space-y-4">
+          <div className="px-5 py-4 bg-st-cream-dark border-t-4 border-st-dark space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div
@@ -559,7 +647,7 @@ export default function KioskPage() {
                 </div>
                 <div>
                   <div className="text-[10px] uppercase font-mono font-semibold text-st-text-muted">
-                    {language === "en" ? "Total Scale Weight" : "Total Berat Terdeteksi"}
+                    {language === "en" ? "Total Crushed Weight" : "Total Sampah Terhancurkan"}
                   </div>
                   <div
                     className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums text-st-primary ${
@@ -607,7 +695,7 @@ export default function KioskPage() {
           </div>
         </div>
 
-        {/* ===== SECTION 2: TUKAR KOIN KE E-WALLET (LOGO GAMBAR ASLI) ===== */}
+        {/* ===== SECTION 2: TUKAR KOIN KE E-WALLET ===== */}
         <div
           id="tukar-koin-section"
           className={`rounded-2xl border-2 border-st-amber bg-st-card st-shadow-lg overflow-hidden transition scroll-mt-20 ${
@@ -771,7 +859,7 @@ export default function KioskPage() {
 
       {/* ===== PROFESSIONAL PROCESSING OVERLAY: DEPOSIT ===== */}
       {depositStep > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-page-fade">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-xl border-2 border-st-dark p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
             <div className="w-12 h-12 mx-auto rounded-full border-4 border-st-pale border-t-st-primary animate-spin" />
             <div className="space-y-1">
@@ -780,9 +868,9 @@ export default function KioskPage() {
               </p>
               <h3 className="text-sm font-bold">
                 {depositStep === 1 &&
-                  (language === "en" ? "Calibrating Load Cell Scale..." : "Kalibrasi Sensor Timbangan...")}
+                  (language === "en" ? "Compacting & Weighing Waste..." : "Menghancurkan & Menimbang Sampah...")}
                 {depositStep === 2 &&
-                  (language === "en" ? "Verifying 3 Waste Compartments..." : "Verifikasi Kompartemen Sampah...")}
+                  (language === "en" ? "Verifying 3 Waste Compartments..." : "Verifikasi 3 Kompartemen Mesin...")}
                 {depositStep === 3 &&
                   (language === "en" ? "Crediting RECOIN to Wallet..." : "Mengkreditkan Koin ke Dompet...")}
               </h3>
@@ -799,7 +887,7 @@ export default function KioskPage() {
 
       {/* ===== PROFESSIONAL PROCESSING OVERLAY: WITHDRAW ===== */}
       {withdrawStep > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-page-fade">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-xl border-2 border-st-amber p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
             <div className="w-12 h-12 mx-auto rounded-full border-4 border-st-amber-light border-t-st-amber animate-spin" />
             <div className="space-y-1">
@@ -829,7 +917,7 @@ export default function KioskPage() {
 
       {/* ===== POPUP: DEPOSIT RECEIPT ===== */}
       {showReceipt && receiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto animate-page-fade">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
           <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
             <div className="flex flex-col items-center text-center space-y-2 pt-1">
               <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-amber-light text-st-amber shadow-sm">
@@ -885,7 +973,7 @@ export default function KioskPage() {
                   onClick={() => {
                     setShowReceipt(false);
                     setBinGrams({ can: 0, snack: 0, paper: 0 });
-                    setLcdMessage({ text: "READY • SILAKAN MASUKKAN SAMPAH", tone: "idle" });
+                    setLcdMessage({ text: "READY • SERET SAMPAH KE LUBANG MESIN", tone: "idle" });
                   }}
                   className="flex-1 py-2.5 rounded-lg border-2 border-st-border-muted text-xs font-semibold bg-st-cream text-st-text cursor-pointer active:scale-[0.98]"
                 >
@@ -920,7 +1008,7 @@ export default function KioskPage() {
 
       {/* ===== POPUP: WITHDRAW RECEIPT ===== */}
       {showWithdrawReceipt && withdrawReceiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto animate-page-fade">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
           <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
             <div className="flex flex-col items-center text-center space-y-2 pt-1">
               <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-pale text-st-primary shadow-sm">
@@ -991,7 +1079,7 @@ export default function KioskPage() {
                 type="button"
                 onClick={() => {
                   setShowWithdrawReceipt(false);
-                  setCoinInput("100");
+                  setCoinInput("");
                 }}
                 className="w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark cursor-pointer active:scale-[0.98]"
               >

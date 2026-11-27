@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { TRASH_TYPES } from "@/lib/storage";
-import { CanEmblem, SnackEmblem, PaperEmblem, CoinEmblem } from "@/components/Emblems";
+import { CoinEmblem } from "@/components/Emblems";
 
 export default function CatalogPage() {
-  const renderEmblem = (id: string) => {
-    const colorClass = "text-st-primary";
-    if (id === "can") return <CanEmblem size={36} className={colorClass} />;
-    if (id === "snack") return <SnackEmblem size={36} className={colorClass} />;
-    return <PaperEmblem size={36} className={colorClass} />;
+  const getTrashImage = (id: string) => {
+    if (id === "can") return "/trash-can.jpg";
+    if (id === "snack") return "/trash-snack.jpg";
+    return "/trash-paper.jpg";
   };
 
   return (
@@ -29,8 +28,12 @@ export default function CatalogPage() {
               className="p-5 rounded-xl border-2 border-st-dark bg-st-card st-shadow transition hover:-translate-y-0.5 space-y-4 flex flex-col justify-between"
             >
               <div>
-                <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-3 bg-st-pale">
-                  {renderEmblem(item.id)}
+                <div className="w-20 h-20 rounded-xl flex items-center justify-center mb-3 bg-white border-2 border-st-border-muted p-2 overflow-hidden">
+                  <img
+                    src={getTrashImage(item.id)}
+                    alt={item.name}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <h3 className="text-base font-bold">{item.name}</h3>
                 <p className="text-xs mt-1.5 leading-relaxed text-st-text-muted">{item.description}</p>

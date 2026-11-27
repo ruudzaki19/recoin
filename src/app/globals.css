@@ -58,20 +58,48 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Smooth fade transition for page changes */
+/* Smooth fade transition for page changes (opacity only so fixed modals stay centered in viewport) */
 @keyframes pageFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .animate-page-fade {
-  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pageFadeIn 0.25s ease-out;
+}
+
+/* Crusher / Shredder animations */
+@keyframes crushSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes crushSpinReverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes crushSquash {
+  0% { transform: translateY(-18px) scale(1); opacity: 1; }
+  45% { transform: translateY(4px) scale(1.1, 0.55); opacity: 1; }
+  85% { transform: translateY(16px) scale(0.8, 0.25); opacity: 0.7; }
+  100% { transform: translateY(24px) scale(0.4, 0.1); opacity: 0; }
+}
+
+.animate-crush-spin {
+  animation: crushSpin 0.45s linear infinite;
+}
+
+.animate-crush-spin-rev {
+  animation: crushSpinReverse 0.45s linear infinite;
+}
+
+.animate-crush-squash {
+  animation: crushSquash 0.65s ease-in forwards;
 }
 
 /* Smooth button & link transitions */
