@@ -93,57 +93,84 @@ a {
   box-shadow: 2px 2px 0px 0px var(--st-shadow);
 }
 
-/* Splash bar animation */
-@keyframes splashProgress {
-  0% { width: 0%; }
-  100% { width: 100%; }
+/* Splash Screen Live Motion Animations */
+@keyframes splashGridMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
 }
 
-.animate-splash-progress {
-  animation: splashProgress 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+@keyframes splashFloat1 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate(18px, -22px) rotate(12deg) scale(1.06); }
 }
 
-/* Vending Machine Mini-Game */
-.vending-slot {
-  position: relative;
-  overflow: hidden;
+@keyframes splashFloat2 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate(-20px, 16px) rotate(-15deg) scale(1.08); }
 }
 
-.vending-item {
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+@keyframes splashSpinSlow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
-.vending-item:hover {
-  transform: scale(1.08);
-  box-shadow: 0 4px 16px rgba(31, 111, 74, 0.25);
+@keyframes splashSpinReverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
 }
 
-.vending-item:active {
-  cursor: grabbing;
-  transform: scale(0.95);
+@keyframes splashLogoEnter {
+  0% { opacity: 0; transform: scale(0.88) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.vending-item.dropping {
-  animation: dropIn 0.5s ease-out;
+.splash-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: splashGridMove 4s linear infinite;
 }
 
-@keyframes dropIn {
-  0% { transform: translateY(0) scale(1); opacity: 1; }
-  50% { transform: translateY(80px) scale(0.8); opacity: 0.6; }
-  100% { transform: translateY(160px) scale(0.3); opacity: 0; }
+.animate-splash-float-1 {
+  animation: splashFloat1 5s ease-in-out infinite;
+}
+
+.animate-splash-float-2 {
+  animation: splashFloat2 6s ease-in-out infinite;
+}
+
+.animate-splash-spin {
+  animation: splashSpinSlow 16s linear infinite;
+}
+
+.animate-splash-spin-rev {
+  animation: splashSpinReverse 12s linear infinite;
+}
+
+.animate-splash-logo {
+  animation: splashLogoEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Vending Machine Sensor Scan & Animations */
+@keyframes scanBeam {
+  0% { top: 8%; opacity: 0.2; }
+  50% { top: 82%; opacity: 1; }
+  100% { top: 8%; opacity: 0.2; }
+}
+
+.animate-scan-beam {
+  animation: scanBeam 1.2s ease-in-out infinite;
 }
 
 @keyframes scaleUp {
-  0% { transform: scale(0.95); opacity: 0; }
+  0% { transform: scale(0.92); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
 @keyframes coinPop {
-  0% { transform: scale(0) rotate(-45deg); opacity: 0; }
-  60% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+  0% { transform: scale(0.6) rotate(-20deg); opacity: 0.4; }
+  60% { transform: scale(1.18) rotate(8deg); opacity: 1; }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
@@ -153,7 +180,7 @@ a {
 }
 
 .animate-scale-up {
-  animation: scaleUp 0.3s ease-out;
+  animation: scaleUp 0.25s ease-out;
 }
 
 .animate-coin-pop {
@@ -182,23 +209,5 @@ a {
 }
 
 .scale-plate.weighing {
-  transform: translateY(4px);
-}
-
-/* Conveyor belt animation */
-@keyframes conveyor {
-  0% { background-position: 0 0; }
-  100% { background-position: 24px 0; }
-}
-
-.conveyor-belt {
-  background-image: repeating-linear-gradient(
-    90deg,
-    #14402c 0px,
-    #14402c 2px,
-    #1f6f4a 2px,
-    #1f6f4a 22px
-  );
-  background-size: 24px 100%;
-  animation: conveyor 0.8s linear infinite;
+  transform: translateY(3px);
 }

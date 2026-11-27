@@ -3,7 +3,7 @@ interface EmblemProps {
   size?: number;
 }
 
-// 1. EMBLEM KALENG ALUMINIUM (CAN)
+// 1. EMBLEM KALENG ALUMINIUM (SODA/BEVERAGE CAN WITH PULL TAB)
 export function CanEmblem({ className = "", size = 28 }: EmblemProps) {
   return (
     <svg
@@ -12,20 +12,25 @@ export function CanEmblem({ className = "", size = 28 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
     >
-      <ellipse cx="12" cy="5" rx="7" ry="3" />
-      <path d="M5 5v14c0 1.66 3.13 3 7 3s7-1.34 7-3V5" />
-      <path d="M5 12c0 1.66 3.13 3 7 3s7-1.34 7-3" strokeDasharray="2 2" />
-      <path d="M10 8h4" />
+      {/* Top rim & pull tab */}
+      <path d="M8 3h8l1 2.5v13L15.5 21h-7L7 18.5v-13L8 3z" />
+      <path d="M7 6h10" />
+      <path d="M7 18h10" />
+      {/* Pull tab */}
+      <path d="M11 3V1.8a.8.8 0 0 1 .8-.8h1.4" />
+      {/* Beverage stripe / droplet */}
+      <path d="M10 10.5l2-1.5 2 1.5" />
+      <path d="M10 14l2 1.5 2-1.5" />
     </svg>
   );
 }
 
-// 2. EMBLEM KEMASAN PLASTIK / SNACK (POUCH PACKAGING)
+// 2. EMBLEM KEMASAN MAKANAN / SNACK (CRIMPED SNACK POUCH)
 export function SnackEmblem({ className = "", size = 28 }: EmblemProps) {
   return (
     <svg
@@ -34,21 +39,23 @@ export function SnackEmblem({ className = "", size = 28 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
     >
-      <path d="M6 3h12l-1.5 18H7.5L6 3z" />
-      <path d="M6 7h12" />
-      <path d="M9 13a3 3 0 0 0 6 0" />
-      <path d="M10 3v2" />
-      <path d="M14 3v2" />
+      {/* Crimped top & bottom pouch */}
+      <path d="M6 3l2 1.5L10 3l2 1.5L14 3l2 1.5L18 3v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z" />
+      {/* Seal lines */}
+      <path d="M6 6.5h12" />
+      <path d="M6 17.5h12" />
+      {/* Center snack emblem */}
+      <circle cx="12" cy="12" r="2.5" />
     </svg>
   );
 }
 
-// 3. EMBLEM KERTAS & KARDUS (BOX / PAPER)
+// 3. EMBLEM KERTAS & KARDUS (CORRUGATED BOX + PAPER SHEET)
 export function PaperEmblem({ className = "", size = 28 }: EmblemProps) {
   return (
     <svg
@@ -57,14 +64,18 @@ export function PaperEmblem({ className = "", size = 28 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
     >
-      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-      <path d="m3.3 7 8.7 5 8.7-5" />
-      <path d="M12 22V12" />
+      {/* Folded cardboard box + paper stack */}
+      <path d="M4 8h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8z" />
+      <path d="M4 8l2.5-4h11L20 8" />
+      <path d="M12 4v4" />
+      {/* Box label / lines */}
+      <path d="M9 13h6" />
+      <path d="M9 16.5h4" />
     </svg>
   );
 }
@@ -78,7 +89,7 @@ export function ScaleEmblem({ className = "", size = 24 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -101,7 +112,7 @@ export function CoinEmblem({ className = "", size = 24 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -123,7 +134,7 @@ export function WalletPayoutEmblem({ className = "", size = 24 }: EmblemProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
