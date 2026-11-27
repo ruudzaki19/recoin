@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   TRASH_TYPES,
@@ -40,7 +41,7 @@ interface DepositReceiptSummary {
   breakdown: { type: TrashCategory; label: string; grams: number; coins: number }[];
 }
 
-const MAX_BIN_GRAMS = 5000; // 5 Kg max per compartment
+const MAX_BIN_GRAMS = 5000;
 
 const WEIGHT_RANGES: Record<TrashCategory, [number, number]> = {
   can: [15, 28],
@@ -75,7 +76,7 @@ export default function KioskPage() {
   const [binGrams, setBinGrams] = useState<Record<TrashCategory, number>>({ can: 0, snack: 0, paper: 0 });
   const [storedBinGrams, setStoredBinGrams] = useState<Record<TrashCategory, number>>({ can: 320, snack: 180, paper: 450 });
 
-  // POINTER DRAG STATE (works identically on mouse & touch, NO click-to-insert)
+  // POINTER DRAG STATE
   const [activeDrag, setActiveDrag] = useState<{
     item: TrashItem;
     x: number;
@@ -91,7 +92,7 @@ export default function KioskPage() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptData, setReceiptData] = useState<DepositReceiptSummary | null>(null);
 
-  // WITHDRAW STATE (default empty string)
+  // WITHDRAW STATE
   const [coinInput, setCoinInput] = useState<string>("");
   const [withdrawEwallet, setWithdrawEwallet] = useState<string>("GoPay");
   const [withdrawPhone, setWithdrawPhone] = useState<string>("");
@@ -105,8 +106,8 @@ export default function KioskPage() {
     const type = forcedType || types[Math.floor(Math.random() * types.length)];
     const [minW, maxW] = WEIGHT_RANGES[type];
     const weight = Math.floor(Math.random() * (maxW - minW + 1)) + minW;
-    const rotate = Math.floor(Math.random() * 36) - 18; // -18deg to +18deg
-    const scale = 0.92 + Math.random() * 0.22; // varied realistic sizes
+    const rotate = Math.floor(Math.random() * 36) - 18;
+    const scale = 0.92 + Math.random() * 0.22;
     const id = nextIdRef.current++;
     return { id, type, weight, rotate, scale };
   }, []);
@@ -141,9 +142,9 @@ export default function KioskPage() {
     TRASH_TYPES.find((c) => c.id === type)?.ratePer10GramCoins || 0;
 
   const getCategoryLabel = (type: TrashCategory) => {
-    if (type === "can") return language === "en" ? "Can" : "Kaleng";
-    if (type === "snack") return language === "en" ? "Packaging" : "Kemasan";
-    return language === "en" ? "Paper" : "Kertas";
+    if (type === "can") return language === "en" ? "1. CAN" : "1. KALENG";
+    if (type === "snack") return language === "en" ? "2. PACK" : "2. KEMASAN";
+    return language === "en" ? "3. PAPER" : "3. KERTAS";
   };
 
   const getTrashImage = (type: TrashCategory) => {
@@ -186,7 +187,7 @@ export default function KioskPage() {
     [user, createRandomItem, storedBinGrams, binGrams]
   );
 
-  // Global Pointer Move & Up listeners for smooth Drag & Drop (mouse + touch)
+  // Global Pointer Move & Up listeners
   useEffect(() => {
     if (!activeDrag) return;
 
@@ -226,7 +227,6 @@ export default function KioskPage() {
     };
   }, [activeDrag, handleInsertToSlot]);
 
-  // Totals across 3 compartments
   const canCoins = Math.round((binGrams.can / 10) * getRate("can"));
   const snackCoins = Math.round((binGrams.snack / 10) * getRate("snack"));
   const paperCoins = Math.round((binGrams.paper / 10) * getRate("paper"));
@@ -236,7 +236,6 @@ export default function KioskPage() {
   const numericCoinWithdraw = parseInt(coinInput, 10) || 0;
   const rupiahEstimated = numericCoinWithdraw * COIN_TO_RUPIAH_RATE;
 
-  // STEP 2: CONVERT WASTE TO COINS
   const handleSetor = () => {
     if (!user) {
       router.push("/login");
@@ -308,7 +307,6 @@ export default function KioskPage() {
     }, 1350);
   };
 
-  // STEP 3: WITHDRAW TO E-WALLET
   const handleTukarUang = (e: React.FormEvent) => {
     e.preventDefault();
     setWithdrawError("");
@@ -354,30 +352,8 @@ export default function KioskPage() {
   const selectedEwalletObj = EWALLET_OPTIONS.find((w) => w.id === withdrawReceiptData?.ewalletType);
 
   return (
-    <div className="min-h-screen py-8 sm:py-10 px-3.5 sm:px-6 text-st-text">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-2 px-2">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{t.kioskTitle}</h1>
-          <p className="text-xs text-st-text-muted">
-            {user ? (
-              <span className="inline-flex items-center gap-1.5 flex-wrap justify-center">
-                <span>
-                  {t.kioskSubtitleConnected} <strong>{user.fullName}</strong> •
-                </span>
-                <span className="font-mono font-bold inline-flex items-center gap-1 text-st-amber">
-                  <CoinEmblem size={14} />
-                  {(user.coinBalance || 0).toLocaleString(language === "en" ? "en-US" : "id-ID")} RECOIN
-                </span>
-              </span>
-            ) : language === "en" ? (
-              "Sign in to weigh recyclables and cash out coins."
-            ) : (
-              "Masuk ke akun untuk menyetor sampah dan mencairkan saldo."
-            )}
-          </p>
-        </div>
-
+    <div className="min-h-screen py-6 sm:py-8 px-3.5 sm:px-6 text-st-text">
+      <div className="max-w-xl mx-auto space-y-8">
         {/* AUTH REQUIRED */}
         {!isCheckingAuth && !user && (
           <div className="p-5 rounded-xl border-2 border-st-amber bg-st-card text-center space-y-3 st-shadow">
@@ -404,231 +380,241 @@ export default function KioskPage() {
           </div>
         )}
 
-        {/* ===== REALISTIC STANDING REVERSE VENDING MACHINE CABINET ===== */}
+        {/* ===== STANDING RECOIN RVM CABINET (MATCHING REFERENCE PHOTO) ===== */}
         <div
           id="timbang-section"
           className={`transition ${!user ? "opacity-50 pointer-events-none select-none" : ""}`}
         >
-          {/* Machine Roof Canopy */}
-          <div className="mx-3 sm:mx-6 h-11 rounded-t-2xl border-4 border-b-0 border-[#0d2b1d] bg-st-primary flex items-center justify-between px-5 text-white shadow-inner">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`w-3 h-3 rounded-full border border-white/60 ${
-                  crushingSlot ? "bg-amber-300 animate-ping" : "bg-emerald-300 animate-pulse"
-                }`}
-              />
-              <span className="text-sm sm:text-base font-extrabold tracking-widest uppercase">
-                RECOIN RVM-01
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-white/40" />
-              <span className="w-2 h-2 rounded-full bg-white/40" />
-              <span className="w-2 h-2 rounded-full bg-emerald-300" />
-            </div>
-          </div>
+          {/* 3D Side Accent Wrapper */}
+          <div className="relative mx-auto max-w-[440px]">
+            {/* Left Green/Amber 3D Side Panel */}
+            <div className="hidden sm:block absolute top-4 -left-3.5 bottom-5 w-3.5 rounded-l-xl border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
 
-          {/* Machine Main Cabinet Body (2-column desktop: Chutes/Bins on Left, Control Panel on Right) */}
-          <div className="rounded-2xl border-4 border-[#0d2b1d] bg-[#1e4230] p-3.5 sm:p-5 st-shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* LEFT: 3 REALISTIC INTAKE HOLES + TRANSPARENT CRUSHER CHAMBERS (8 cols) */}
-            <div className="lg:col-span-8 rounded-xl border-2 border-[#0d2b1d] bg-[#163325] p-3 sm:p-4 flex flex-col justify-between gap-3">
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-                {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
-                  const isHover = hoverSlot === slot;
-                  const isCrushing = crushingSlot === slot;
-                  const isRejected = rejectedSlot === slot;
-                  const sessionG = binGrams[slot];
-                  const sessionCoins = Math.round((sessionG / 10) * getRate(slot));
-                  const totalStored = storedBinGrams[slot] + sessionG;
-                  const fillPct = Math.min(100, Math.round((totalStored / MAX_BIN_GRAMS) * 100));
+            {/* MAIN WHITE RVM BODY */}
+            <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[6px_8px_0px_0px_var(--st-shadow)] overflow-hidden">
+              {/* 1. TOP LIGHTBOX HEADER WITH RECOIN LOGO */}
+              <div className="bg-white border-b-2 border-[#d9dfd9] px-6 py-4 flex items-center justify-center">
+                <div className="w-40 sm:w-44 bg-[#1f6f4a] rounded-xl px-4 py-2 flex items-center justify-center shadow-sm">
+                  <Image
+                    src="/logo-recoin.png"
+                    alt="RECOIN"
+                    width={320}
+                    height={100}
+                    priority
+                    className="w-full h-auto object-contain"
+                  />
+                </div>
+              </div>
 
-                  return (
-                    <div
-                      key={slot}
-                      data-slot={slot}
-                      className={`relative rounded-xl border-2 p-2.5 sm:p-3 flex flex-col items-center text-center transition-all ${
-                        isRejected
-                          ? "border-red-500 bg-red-950/70 scale-[0.98]"
-                          : isHover
-                          ? "border-emerald-400 bg-[#1e4a34] scale-[1.03] ring-2 ring-emerald-400/50"
-                          : isCrushing
-                          ? "border-amber-400 bg-[#254632]"
-                          : "border-[#0b1f15] bg-[#1b3c2c]"
-                      }`}
-                    >
-                      {/* Category Metal Plate */}
-                      <div className="w-full py-1 px-1.5 rounded bg-[#0f2419] border border-emerald-800/60 mb-2">
-                        <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white">
-                          {getCategoryLabel(slot)}
+              {/* 2. CENTER TOUCHSCREEN DISPLAY */}
+              <div className="px-4 sm:px-6 pt-4 pb-3">
+                <div className="rounded-2xl border-[5px] border-[#1f6f4a] bg-[#14402c] p-1 shadow-md">
+                  <div className="rounded-xl bg-[#eef3ee] overflow-hidden">
+                    {/* Screen Top Bar */}
+                    <div className="bg-[#1f6f4a] text-white px-3 py-1.5 flex items-center justify-between text-[10px] font-mono font-bold tracking-wider">
+                      <span>RECOIN • RVM</span>
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            crushingSlot ? "bg-amber-300 animate-ping" : "bg-emerald-300 animate-pulse"
+                          }`}
+                        />
+                        {crushingSlot ? "CRUSHING" : "ONLINE"}
+                      </span>
+                    </div>
+
+                    {/* Screen Metrics: BERAT & KOIN */}
+                    <div className="p-3 grid grid-cols-2 gap-2.5">
+                      <div className="rounded-xl bg-white border border-[#d6e0d7] p-2.5 text-center shadow-xs">
+                        <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
+                          <ScaleEmblem size={13} className="text-[#1f6f4a]" />
+                          <span>{language === "en" ? "WEIGHT" : "BERAT"}</span>
                         </div>
-                        <div className="text-[9px] font-mono text-amber-300 font-bold">
-                          {getRate(slot)} Koin/10g
-                        </div>
-                      </div>
-
-                      {/* REALISTIC DEEP RECESSED INTAKE HOLE */}
-                      <div
-                        data-slot={slot}
-                        className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-[5px] flex items-center justify-center mb-2.5 transition-all overflow-hidden ${
-                          isRejected
-                            ? "border-red-500 bg-black shadow-[inset_0_12px_24px_rgba(220,38,38,0.45)]"
-                            : isHover
-                            ? "border-emerald-400 bg-[#040906] shadow-[inset_0_12px_24px_rgba(16,185,129,0.4)] scale-105"
-                            : "border-[#395e4b] bg-[#050a07] shadow-[inset_0_14px_24px_rgba(0,0,0,0.95)]"
-                        }`}
-                      >
-                        {/* Inner rubber slit / chute depth ring */}
                         <div
-                          data-slot={slot}
-                          className="absolute inset-2 rounded-full border border-dashed border-white/15 pointer-events-none"
-                        />
+                          className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#17261e] mt-0.5 ${
+                            coinAnimating ? "animate-weight-bounce" : ""
+                          }`}
+                        >
+                          {(totalGrams / 1000).toFixed(2)} <span className="text-xs font-bold">kg</span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-white border border-[#d6e0d7] p-2.5 text-center shadow-xs">
+                        <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
+                          <CoinEmblem size={13} className="text-[#d97706]" />
+                          <span>{language === "en" ? "COINS" : "KOIN"}</span>
+                        </div>
                         <div
-                          data-slot={slot}
-                          className={`w-10 h-2.5 rounded-full transition-all pointer-events-none ${
-                            isHover ? "bg-emerald-400/40 w-12 h-4" : "bg-black/80 border border-white/10"
+                          className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#d97706] mt-0.5 ${
+                            coinAnimating ? "animate-coin-pop" : ""
                           }`}
-                        />
-
-                        {/* Laser beam when item enters */}
-                        {isCrushing && (
-                          <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
-                        )}
-
-                        {/* Item being crushed inside chute */}
-                        {isCrushing && (
-                          <img
-                            src={getTrashImage(slot)}
-                            alt={getCategoryLabel(slot)}
-                            className="absolute w-12 h-12 object-contain rounded animate-crush-squash z-10 pointer-events-none"
-                          />
-                        )}
-                      </div>
-
-                      {/* TRANSPARENT SHREDDER WINDOW (Gears only, NO text) */}
-                      <div className="w-full h-10 rounded-lg border-2 border-[#0b1f15] bg-[#0a1710] shadow-inner px-2 mb-2 flex items-center justify-center gap-2 overflow-hidden">
-                        <CrusherGear
-                          className={`w-6 h-6 text-emerald-400/80 ${
-                            isCrushing ? "animate-crush-spin text-amber-300" : ""
-                          }`}
-                        />
-                        <CrusherGear
-                          className={`w-6 h-6 text-emerald-500/70 ${
-                            isCrushing ? "animate-crush-spin-rev text-amber-300" : ""
-                          }`}
-                        />
-                      </div>
-
-                      {/* Compartment Capacity Bar (Max 5 Kg) */}
-                      <div className="w-full space-y-1">
-                        <div className="flex justify-between text-[9px] font-mono text-emerald-200/75 tabular-nums">
-                          <span>{(totalStored / 1000).toFixed(2)}kg</span>
-                          <span>Max 5kg</span>
+                        >
+                          {totalCoinsEarned.toLocaleString("id-ID")}
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#09150f] overflow-hidden border border-white/10">
-                          <div
-                            className={`h-full transition-all duration-300 ${
-                              fillPct > 85 ? "bg-red-500" : "bg-emerald-400"
-                            }`}
-                            style={{ width: `${fillPct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Compartment Session Tally */}
-                      <div className="w-full mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between text-[11px] font-mono tabular-nums">
-                        <span className="font-bold text-emerald-300">+{sessionG}g</span>
-                        <span className="font-bold text-amber-300">+{sessionCoins}🪙</span>
                       </div>
                     </div>
-                  );
-                })}
+
+                    {/* Screen Action Button */}
+                    <div className="px-3 pb-3 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSetor}
+                        disabled={!user || depositStep > 0 || totalGrams <= 0}
+                        className="flex-1 py-2.5 rounded-lg bg-[#1f6f4a] text-white font-bold text-[11px] uppercase tracking-wider cursor-pointer disabled:opacity-40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <CoinEmblem size={14} />
+                        <span>{language === "en" ? "CLAIM COINS" : "SETOR & KLAIM KOIN"}</span>
+                      </button>
+                      {totalGrams > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setBinGrams({ can: 0, snack: 0, paper: 0 })}
+                          className="px-3 py-2.5 rounded-lg bg-white border border-[#cfd8d0] text-[10px] font-mono font-bold text-[#5d6f64] hover:text-red-600 cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              {/* 3. THREE REALISTIC INTAKE HOLES (2 ROUND + 1 RECTANGULAR PAPER SLOT) */}
+              <div className="px-3.5 sm:px-5 pt-2 pb-5">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 items-start">
+                  {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
+                    const isHover = hoverSlot === slot;
+                    const isCrushing = crushingSlot === slot;
+                    const isRejected = rejectedSlot === slot;
+                    const sessionG = binGrams[slot];
+                    const totalStored = storedBinGrams[slot] + sessionG;
+                    const fillPct = Math.min(100, Math.round((totalStored / MAX_BIN_GRAMS) * 100));
+                    const isPaperSlot = slot === "paper";
+
+                    return (
+                      <div
+                        key={slot}
+                        data-slot={slot}
+                        className={`rounded-xl p-2 flex flex-col items-center text-center transition-all ${
+                          isRejected
+                            ? "bg-red-100 ring-2 ring-red-500 scale-[0.97]"
+                            : isHover
+                            ? "bg-emerald-50 ring-2 ring-emerald-500 scale-[1.03]"
+                            : ""
+                        }`}
+                      >
+                        {/* INTAKE HOLE WITH GREEN LED GLOW */}
+                        {isPaperSlot ? (
+                          /* 3. RECTANGULAR PAPER SLOT (matches photo) */
+                          <div
+                            data-slot={slot}
+                            className={`relative w-full h-16 sm:h-20 rounded-xl border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                              isRejected
+                                ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_8px_16px_rgba(0,0,0,0.95)]"
+                                : isHover
+                                ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_8px_16px_rgba(0,0,0,0.95)] scale-105"
+                                : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_10px_18px_rgba(0,0,0,0.95)]"
+                            }`}
+                          >
+                            {/* Horizontal slot slit */}
+                            <div
+                              data-slot={slot}
+                              className="w-4/5 h-3.5 rounded-full bg-black border border-emerald-400/40 shadow-[0_0_8px_rgba(52,211,153,0.5)] pointer-events-none"
+                            />
+                            {isCrushing && (
+                              <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+                            )}
+                            {isCrushing && (
+                              <img
+                                src={getTrashImage(slot)}
+                                alt=""
+                                className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          /* 1 & 2. ROUND INTAKE HOLES (matches photo) */
+                          <div
+                            data-slot={slot}
+                            className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                              isRejected
+                                ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_10px_18px_rgba(0,0,0,0.95)]"
+                                : isHover
+                                ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_10px_18px_rgba(0,0,0,0.95)] scale-105"
+                                : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_12px_20px_rgba(0,0,0,0.95)]"
+                            }`}
+                          >
+                            <div
+                              data-slot={slot}
+                              className="absolute inset-2 rounded-full border border-emerald-400/20 pointer-events-none"
+                            />
+                            {isCrushing && (
+                              <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+                            )}
+                            {isCrushing && (
+                              <img
+                                src={getTrashImage(slot)}
+                                alt=""
+                                className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
+                              />
+                            )}
+                          </div>
+                        )}
+
+                        {/* Category Title */}
+                        <div className="mt-2 text-[11px] sm:text-xs font-extrabold text-[#17261e] tracking-tight">
+                          {getCategoryLabel(slot)}
+                        </div>
+
+                        {/* Animated Crusher Gears Window (No text) */}
+                        <div className="mt-1.5 w-full h-7 rounded-md border border-[#cfd8d0] bg-[#12261b] flex items-center justify-center gap-1.5 overflow-hidden">
+                          <CrusherGear
+                            className={`w-4 h-4 text-emerald-400/80 ${
+                              isCrushing ? "animate-crush-spin text-amber-300" : ""
+                            }`}
+                          />
+                          <CrusherGear
+                            className={`w-4 h-4 text-emerald-500/70 ${
+                              isCrushing ? "animate-crush-spin-rev text-amber-300" : ""
+                            }`}
+                          />
+                        </div>
+
+                        {/* Thin Max 5kg Bar */}
+                        <div className="w-full mt-1.5 space-y-0.5">
+                          <div className="w-full h-1.5 rounded-full bg-[#e3e7e3] overflow-hidden">
+                            <div
+                              className={`h-full transition-all duration-300 ${
+                                fillPct > 85 ? "bg-red-500" : "bg-[#1f6f4a]"
+                              }`}
+                              style={{ width: `${fillPct}%` }}
+                            />
+                          </div>
+                          <div className="flex justify-between text-[9px] font-mono text-[#5d6f64] tabular-nums">
+                            <span>+{(sessionG)}g</span>
+                            <span>{fillPct}%</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4. STAINLESS STEEL BASE KICKPLATE */}
+              <div className="h-6 bg-gradient-to-b from-[#d1d5db] to-[#9ca3af] border-t-2 border-[#6b7280]" />
             </div>
 
-            {/* RIGHT: MACHINE CONTROL CONSOLE (4 cols) */}
-            <div className="lg:col-span-4 rounded-xl border-2 border-[#0d2b1d] bg-[#142c20] p-4 flex flex-col justify-between gap-4">
-              {/* Digital Weight & Coin Screen */}
-              <div className="rounded-xl border-2 border-black/70 bg-[#091810] p-4 space-y-3 shadow-inner">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <ScaleEmblem size={18} />
-                    <span className="text-[10px] font-mono uppercase tracking-wider">Berat</span>
-                  </div>
-                  <div
-                    className={`text-2xl font-extrabold font-mono tabular-nums text-emerald-300 ${
-                      coinAnimating ? "animate-weight-bounce" : ""
-                    }`}
-                  >
-                    {totalGrams} <span className="text-xs">g</span>
-                  </div>
-                </div>
-
-                <div className="h-px bg-emerald-900/70" />
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-amber-400">
-                    <CoinEmblem size={18} />
-                    <span className="text-[10px] font-mono uppercase tracking-wider">Koin</span>
-                  </div>
-                  <div
-                    className={`text-2xl font-extrabold font-mono tabular-nums text-amber-300 ${
-                      coinAnimating ? "animate-coin-pop" : ""
-                    }`}
-                  >
-                    +{totalCoinsEarned}
-                  </div>
-                </div>
-
-                <div className="text-right text-[11px] font-mono text-emerald-200/70 tabular-nums">
-                  ≈ Rp{(totalCoinsEarned * COIN_TO_RUPIAH_RATE).toLocaleString("id-ID")}
-                </div>
-              </div>
-
-              {/* Machine Physical Action Buttons */}
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  onClick={handleSetor}
-                  disabled={!user || depositStep > 0 || totalGrams <= 0}
-                  className="w-full py-3.5 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition shadow-md cursor-pointer disabled:opacity-45 flex items-center justify-center gap-2 active:scale-[0.97] bg-st-amber border-2 border-amber-800"
-                >
-                  <CoinEmblem size={16} className="text-white" />
-                  <span>
-                    {!user
-                      ? language === "en"
-                        ? "SIGN IN REQUIRED"
-                        : "MASUK AKUN DULU"
-                      : t.stepDepositBtn}
-                  </span>
-                </button>
-
-                {totalGrams > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setBinGrams({ can: 0, snack: 0, paper: 0 })}
-                    className="w-full py-2 rounded-lg border border-white/15 bg-black/20 text-[11px] font-mono text-emerald-200/80 hover:text-white cursor-pointer"
-                  >
-                    Reset Timbangan
-                  </button>
-                )}
-              </div>
+            {/* Machine Feet */}
+            <div className="mx-8 flex justify-between">
+              <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
+              <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
             </div>
           </div>
 
-          {/* Machine Stand Feet */}
-          <div className="mx-8 sm:mx-14 flex justify-between">
-            <div className="w-10 h-4 bg-[#0d2b1d] rounded-b-lg" />
-            <div className="w-10 h-4 bg-[#0d2b1d] rounded-b-lg" />
-          </div>
-
-          {/* FLOOR / SCATTERED TRASH ITEMS IN FRONT OF MACHINE (NO BOXES, NO TEXT, NO GRAMS) */}
-          <div className="mt-3 rounded-2xl border-2 border-dashed border-st-dark/40 bg-[#ede7d7] p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#4a5c51]">
-                {language === "en"
-                  ? "Drag scattered trash into the matching machine slot above ↑"
-                  : "Seret (drag) sampah ke lubang mesin di atas sesuai jenisnya ↑"}
-              </span>
+          {/* SCATTERED REAL TRASH IN FRONT OF MACHINE (NO BOXES, NO TEXT, NO GRAMS) */}
+          <div className="mt-4 rounded-2xl border-2 border-dashed border-st-dark/35 bg-[#ede7d7] p-4 space-y-2">
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setTrayItems((prev) => [...prev.slice(-7), createRandomItem()])}
@@ -638,7 +624,7 @@ export default function KioskPage() {
               </button>
             </div>
 
-            <div className="min-h-[108px] flex flex-wrap items-center justify-around gap-4 sm:gap-6 py-2">
+            <div className="min-h-[96px] flex flex-wrap items-center justify-around gap-4 sm:gap-6 py-1">
               {trayItems.map((item) => {
                 const isBeingDragged = activeDrag?.item.id === item.id;
                 return (
@@ -669,7 +655,7 @@ export default function KioskPage() {
           </div>
         </div>
 
-        {/* FLOATING DRAGGED TRASH ITEM FOLLOWING CURSOR / FINGER */}
+        {/* FLOATING DRAGGED TRASH ITEM */}
         {activeDrag && (
           <div
             className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2"
@@ -712,9 +698,6 @@ export default function KioskPage() {
             <form onSubmit={handleTukarUang} className="space-y-5">
               {/* E-WALLET LOGO IMAGE SELECTOR */}
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-2 text-st-text-muted">
-                  {t.stepWithdrawEwalletLabel}
-                </label>
                 <div className="grid grid-cols-3 gap-3">
                   {EWALLET_OPTIONS.map((wallet) => {
                     const isSelected = withdrawEwallet === wallet.id;
@@ -845,22 +828,22 @@ export default function KioskPage() {
         </div>
       </div>
 
-      {/* ===== PROFESSIONAL PROCESSING OVERLAY: DEPOSIT ===== */}
+      {/* ===== PROCESSING OVERLAY: DEPOSIT ===== */}
       {depositStep > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-xl border-2 border-st-dark p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
             <div className="w-12 h-12 mx-auto rounded-full border-4 border-st-pale border-t-st-primary animate-spin" />
             <div className="space-y-1">
               <p className="text-[10px] font-mono uppercase tracking-widest text-st-primary font-bold">
-                RECOIN SYSTEM PROCESSING
+                RECOIN SYSTEM
               </p>
               <h3 className="text-sm font-bold">
                 {depositStep === 1 &&
-                  (language === "en" ? "Compacting & Weighing Waste..." : "Menghancurkan & Menimbang Sampah...")}
+                  (language === "en" ? "Compacting & Weighing..." : "Menghancurkan & Menimbang...")}
                 {depositStep === 2 &&
-                  (language === "en" ? "Verifying 3 Waste Compartments..." : "Verifikasi 3 Kompartemen Mesin...")}
+                  (language === "en" ? "Verifying Compartments..." : "Verifikasi Kompartemen...")}
                 {depositStep === 3 &&
-                  (language === "en" ? "Crediting RECOIN to Wallet..." : "Mengkreditkan Koin ke Dompet...")}
+                  (language === "en" ? "Crediting RECOIN..." : "Mengkreditkan Koin...")}
               </h3>
             </div>
             <div className="w-full h-2 bg-st-cream-dark rounded-full overflow-hidden border border-st-dark">
@@ -873,7 +856,7 @@ export default function KioskPage() {
         </div>
       )}
 
-      {/* ===== PROFESSIONAL PROCESSING OVERLAY: WITHDRAW ===== */}
+      {/* ===== PROCESSING OVERLAY: WITHDRAW ===== */}
       {withdrawStep > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-xl border-2 border-st-amber p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
@@ -888,9 +871,9 @@ export default function KioskPage() {
                     ? `Connecting to ${withdrawEwallet}...`
                     : `Menghubungkan ke ${withdrawEwallet}...`)}
                 {withdrawStep === 2 &&
-                  (language === "en" ? "Validating Account Number..." : "Memvalidasi Nomor Tujuan...")}
+                  (language === "en" ? "Validating Account..." : "Memvalidasi Nomor...")}
                 {withdrawStep === 3 &&
-                  (language === "en" ? "Dispatching Instant Transfer..." : "Mengirim Saldo Instan...")}
+                  (language === "en" ? "Sending Balance..." : "Mengirim Saldo...")}
               </h3>
             </div>
             <div className="w-full h-2 bg-st-cream-dark rounded-full overflow-hidden border border-st-dark">
