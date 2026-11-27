@@ -23,12 +23,20 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
-      <body className="bg-st-cream text-st-text min-h-screen flex flex-col antialiased" style={{ fontFamily: "'Sora', sans-serif" }}>
+      <body className="bg-st-cream text-st-text min-h-screen flex flex-col antialiased relative overflow-x-hidden" style={{ fontFamily: "'Sora', sans-serif" }}>
+        {/* Live Motion Industrial Background */}
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          <div className="absolute inset-0 bg-live-grid" />
+          <div className="absolute -top-16 -left-16 w-72 h-72 rounded-full border-2 border-dashed border-st-primary/15 animate-bg-float" />
+          <div className="absolute top-[38%] -right-20 w-80 h-80 rounded-full border-2 border-st-amber/10 animate-bg-float-rev" />
+          <div className="absolute -bottom-20 left-[15%] w-64 h-64 rounded-full border-2 border-dashed border-st-primary/10 animate-bg-float" />
+        </div>
+
         <ThemeProvider>
           <LanguageProvider>
             <SplashScreen />
             <Navbar />
-            <main className="flex-1">
+            <main className="flex-1 relative z-10">
               <PageTransition>{children}</PageTransition>
             </main>
           </LanguageProvider>
