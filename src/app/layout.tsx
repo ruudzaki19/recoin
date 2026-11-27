@@ -16,8 +16,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className="dark">
-      <body className="bg-[#f4f7f5] text-neutral-900 dark:bg-[#070d0a] dark:text-neutral-100 min-h-screen flex flex-col antialiased transition-colors duration-300">
+    <html lang="id">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+      </head>
+      <body className="bg-st-cream text-st-text min-h-screen flex flex-col antialiased" style={{ fontFamily: "'Sora', sans-serif" }}>
         <ThemeProvider>
           <LanguageProvider>
             <SplashScreen />

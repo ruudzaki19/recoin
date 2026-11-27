@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { loginUser, registerUser, getActiveUser, UserAccount } from "@/lib/storage";
-import { useTheme } from "@/lib/theme";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -11,9 +10,6 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
-
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -73,15 +69,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div
-        className="w-full max-w-md rounded-2xl border p-6 shadow-2xl relative"
-        style={{
-          backgroundColor: isDark ? "#141e1a" : "#ffffff",
-          borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-          color: isDark ? "#f3f4f6" : "#16201b",
-        }}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-xl border-2 border-st-dark p-6 shadow-[3px_3px_0px_0px_#14402c] relative bg-white text-st-text">
         <button
           type="button"
           onClick={onClose}
@@ -91,10 +80,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         </button>
 
         <div className="text-center mb-5">
-          <h2 className="text-xl font-bold">
+          <h2 className="text-xl font-bold text-st-text">
             {mode === "login" ? "Masuk ke Akun RECOIN" : "Daftar Akun Baru"}
           </h2>
-          <p className="text-xs mt-1" style={{ color: isDark ? "#9ca3af" : "#5d6d66" }}>
+          <p className="text-xs mt-1 text-st-text-muted">
             {mode === "login"
               ? "Masuk untuk melanjutkan transaksi setoran atau penarikan."
               : "Buat akun untuk mengumpulkan koin dari sampah daur ulang."}
@@ -102,14 +91,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         </div>
 
         {errorMsg && (
-          <div
-            className="mb-4 p-3 rounded-xl border text-xs text-center font-medium"
-            style={{
-              backgroundColor: isDark ? "rgba(185, 28, 28, 0.2)" : "#fef2f2",
-              borderColor: isDark ? "rgba(239, 68, 68, 0.3)" : "#fecaca",
-              color: isDark ? "#f87171" : "#b91c1c",
-            }}
-          >
+          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 text-xs text-center font-medium bg-red-50 text-red-700">
             ⚠️ {errorMsg}
           </div>
         )}
@@ -117,7 +99,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "register" && (
             <div>
-              <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
                 Nama Lengkap
               </label>
               <input
@@ -126,18 +108,13 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                 placeholder="Nama lengkap"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none"
-                style={{
-                  backgroundColor: isDark ? "#101915" : "#f6faf7",
-                  borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-                  color: isDark ? "#f3f4f6" : "#16201b",
-                }}
+                className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
               />
             </div>
           )}
 
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1">
+            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
               Email
             </label>
             <input
@@ -146,17 +123,12 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
               placeholder="nama@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none"
-              style={{
-                backgroundColor: isDark ? "#101915" : "#f6faf7",
-                borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-                color: isDark ? "#f3f4f6" : "#16201b",
-              }}
+              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1">
+            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
               Kata Sandi
             </label>
             <input
@@ -165,19 +137,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none"
-              style={{
-                backgroundColor: isDark ? "#101915" : "#f6faf7",
-                borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-                color: isDark ? "#f3f4f6" : "#16201b",
-              }}
+              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
             />
           </div>
 
           {mode === "register" && (
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
                   Nomor HP
                 </label>
                 <input
@@ -186,28 +153,18 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                   placeholder="08xxxxxxx"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-sm font-mono outline-none"
-                  style={{
-                    backgroundColor: isDark ? "#101915" : "#f6faf7",
-                    borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-                    color: isDark ? "#f3f4f6" : "#16201b",
-                  }}
+                  className="w-full px-3 py-2.5 rounded-lg border-2 border-gray-200 text-sm font-mono outline-none focus:border-st-primary bg-st-cream text-st-text"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
                   E-Wallet
                 </label>
                 <select
                   value={ewallet}
                   onChange={(e) => setEwallet(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none cursor-pointer"
-                  style={{
-                    backgroundColor: isDark ? "#101915" : "#f6faf7",
-                    borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "#dfe5e0",
-                    color: isDark ? "#f3f4f6" : "#16201b",
-                  }}
+                  className="w-full px-3 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none cursor-pointer focus:border-st-primary bg-st-cream text-st-text"
                 >
                   <option value="GoPay">GoPay</option>
                   <option value="DANA">DANA</option>
@@ -220,8 +177,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 py-3 rounded-xl font-bold text-xs uppercase tracking-wider text-white transition shadow-sm cursor-pointer disabled:opacity-50"
-            style={{ backgroundColor: "#2e7d32" }}
+            className="w-full mt-2 py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white transition shadow-sm cursor-pointer disabled:opacity-50 bg-st-primary border-2 border-st-dark active:scale-[0.98]"
           >
             {isLoading
               ? "Memproses..."
@@ -231,13 +187,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           </button>
         </form>
 
-        <div
-          className="mt-4 pt-3 border-t text-center text-xs"
-          style={{
-            borderColor: isDark ? "rgba(255, 255, 255, 0.08)" : "#dfe5e0",
-            color: isDark ? "#9ca3af" : "#5d6d66",
-          }}
-        >
+        <div className="mt-4 pt-3 border-t border-gray-200 text-center text-xs text-st-text-muted">
           {mode === "login" ? (
             <span>
               Belum punya akun?{" "}
@@ -247,8 +197,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                   setMode("register");
                   setErrorMsg("");
                 }}
-                className="font-semibold underline cursor-pointer"
-                style={{ color: isDark ? "#81c784" : "#2e7d32" }}
+                className="font-semibold underline cursor-pointer text-st-primary"
               >
                 Daftar di sini
               </button>
@@ -262,8 +211,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                   setMode("login");
                   setErrorMsg("");
                 }}
-                className="font-semibold underline cursor-pointer"
-                style={{ color: isDark ? "#81c784" : "#2e7d32" }}
+                className="font-semibold underline cursor-pointer text-st-primary"
               >
                 Masuk di sini
               </button>

@@ -1,1 +1,120 @@
 @import "tailwindcss";
+
+@theme {
+  --color-st-cream: #f6f1e4;
+  --color-st-cream-dark: #ece4cf;
+  --color-st-white: #ffffff;
+  --color-st-primary: #1f6f4a;
+  --color-st-dark: #14402c;
+  --color-st-light: #7fb58f;
+  --color-st-pale: #dcebd9;
+  --color-st-text: #17261e;
+  --color-st-text-muted: #5d6f64;
+  --color-st-amber: #d97706;
+  --color-st-amber-light: #fef3c7;
+}
+
+body {
+  background-color: #f6f1e4;
+  color: #17261e;
+}
+
+/* Vending Machine Mini-Game */
+.vending-slot {
+  position: relative;
+  overflow: hidden;
+}
+
+.vending-item {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vending-item:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 16px rgba(31, 111, 74, 0.2);
+}
+
+.vending-item:active {
+  cursor: grabbing;
+  transform: scale(0.95);
+}
+
+.vending-item.dropping {
+  animation: dropIn 0.5s ease-out;
+}
+
+@keyframes dropIn {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  50% { transform: translateY(80px) scale(0.8); opacity: 0.6; }
+  100% { transform: translateY(160px) scale(0.3); opacity: 0; }
+}
+
+@keyframes scaleUp {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes coinPop {
+  0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+  60% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes weightBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-scale-up {
+  animation: scaleUp 0.3s ease-out;
+}
+
+.animate-coin-pop {
+  animation: coinPop 0.4s ease-out;
+}
+
+.animate-weight-bounce {
+  animation: weightBounce 0.3s ease-out;
+}
+
+/* Smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #ece4cf;
+}
+::-webkit-scrollbar-thumb {
+  background: #7fb58f;
+  border-radius: 999px;
+}
+
+/* Scale animation for vending machine */
+.scale-plate {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scale-plate.weighing {
+  transform: translateY(4px);
+}
+
+/* Conveyor belt animation */
+@keyframes conveyor {
+  0% { background-position: 0 0; }
+  100% { background-position: 24px 0; }
+}
+
+.conveyor-belt {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #14402c 0px,
+    #14402c 2px,
+    #1f6f4a 2px,
+    #1f6f4a 22px
+  );
+  background-size: 24px 100%;
+  animation: conveyor 0.8s linear infinite;
+}
