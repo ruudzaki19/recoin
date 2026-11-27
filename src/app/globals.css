@@ -76,16 +76,16 @@ body {
 
 .bg-live-grid {
   background-image:
-    linear-gradient(to right, rgba(31, 111, 74, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(31, 111, 74, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(31, 111, 74, 0.13) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(31, 111, 74, 0.13) 1.5px, transparent 1.5px);
   background-size: 56px 56px;
   animation: bgGridDrift 9s linear infinite;
 }
 
 html.dark .bg-live-grid {
   background-image:
-    linear-gradient(to right, rgba(138, 196, 155, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(138, 196, 155, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(138, 196, 155, 0.12) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(138, 196, 155, 0.12) 1.5px, transparent 1.5px);
 }
 
 .animate-bg-float {

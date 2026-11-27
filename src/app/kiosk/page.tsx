@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   TRASH_TYPES,
   saveVendingTransaction,
@@ -22,6 +21,7 @@ import {
 } from "@/components/Emblems";
 
 type TrashCategory = "can" | "snack" | "paper";
+type ScreenMode = "deposit" | "withdraw";
 
 interface TrashItem {
   id: number;
@@ -34,8 +34,6 @@ interface TrashItem {
 interface DepositReceiptSummary {
   id: string;
   formattedTime: string;
-  createdAt: string;
-  userName: string;
   totalGrams: number;
   totalCoins: number;
   breakdown: { type: TrashCategory; label: string; grams: number; coins: number }[];
@@ -64,17 +62,20 @@ function CrusherGear({ className = "" }: { className?: string }) {
 }
 
 export default function KioskPage() {
-  const router = useRouter();
   const { t, language } = useLanguage();
 
   const [user, setUser] = useState<UserAccount | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  // SCREEN NAVIGATION INSIDE RVM TOUCHSCREEN
+  const [screenMode, setScreenMode] = useState<ScreenMode>("deposit");
 
   // VENDING MACHINE STATE
   const [trayItems, setTrayItems] = useState<TrashItem[]>([]);
   const nextIdRef = useRef(1);
   const [binGrams, setBinGrams] = useState<Record<TrashCategory, number>>({ can: 0, snack: 0, paper: 0 });
   const [storedBinGrams, setStoredBinGrams] = useState<Record<TrashCategory, number>>({ can: 320, snack: 180, paper: 450 });
+  const [lastDetected, setLastDetected] = useState<{ label: string; weight: number; coins: number } | null>(null);
 
   // POINTER DRAG STATE
   const [activeDrag, setActiveDrag] = useState<{
@@ -87,18 +88,16 @@ export default function KioskPage() {
   const [rejectedSlot, setRejectedSlot] = useState<TrashCategory | null>(null);
   const [coinAnimating, setCoinAnimating] = useState(false);
 
-  // DEPOSIT PROCESSING MODAL STATE
+  // IN-SCREEN DEPOSIT FLOW
   const [depositStep, setDepositStep] = useState<number>(0);
-  const [showReceipt, setShowReceipt] = useState(false);
-  const [receiptData, setReceiptData] = useState<DepositReceiptSummary | null>(null);
+  const [depositReceipt, setDepositReceipt] = useState<DepositReceiptSummary | null>(null);
 
-  // WITHDRAW STATE
+  // IN-SCREEN WITHDRAW FLOW
   const [coinInput, setCoinInput] = useState<string>("");
   const [withdrawEwallet, setWithdrawEwallet] = useState<string>("GoPay");
   const [withdrawPhone, setWithdrawPhone] = useState<string>("");
   const [withdrawStep, setWithdrawStep] = useState<number>(0);
-  const [showWithdrawReceipt, setShowWithdrawReceipt] = useState(false);
-  const [withdrawReceiptData, setWithdrawReceiptData] = useState<RedeemTransaction | null>(null);
+  const [withdrawReceipt, setWithdrawReceipt] = useState<RedeemTransaction | null>(null);
   const [withdrawError, setWithdrawError] = useState<string>("");
 
   const createRandomItem = useCallback((forcedType?: TrashCategory): TrashItem => {
@@ -113,6 +112,12 @@ export default function KioskPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "withdraw") {
+        setScreenMode("withdraw");
+      }
+    }
     setTrayItems([
       createRandomItem("can"),
       createRandomItem("snack"),
@@ -147,6 +152,12 @@ export default function KioskPage() {
     return language === "en" ? "3. PAPER" : "3. KERTAS";
   };
 
+  const getShortName = (type: TrashCategory) => {
+    if (type === "can") return language === "en" ? "Can" : "Kaleng";
+    if (type === "snack") return language === "en" ? "Packaging" : "Kemasan";
+    return language === "en" ? "Paper" : "Kertas";
+  };
+
   const getTrashImage = (type: TrashCategory) => {
     if (type === "can") return "/trash-can.jpg";
     if (type === "snack") return "/trash-snack.jpg";
@@ -169,16 +180,26 @@ export default function KioskPage() {
         return;
       }
 
+      // Switch screen back to deposit if user was viewing a receipt
+      setScreenMode("deposit");
+      setDepositReceipt(null);
       setCrushingSlot(targetSlot);
+
       setTrayItems((prev) => {
         const remaining = prev.filter((i) => i.id !== item.id);
         return remaining.length < 3 ? [...remaining, createRandomItem()] : remaining;
       });
 
+      const itemCoins = Math.round((item.weight / 10) * getRate(targetSlot));
       setBinGrams((prev) => ({
         ...prev,
         [targetSlot]: prev[targetSlot] + item.weight,
       }));
+      setLastDetected({
+        label: getShortName(targetSlot),
+        weight: item.weight,
+        coins: itemCoins,
+      });
 
       setCoinAnimating(true);
       setTimeout(() => setCoinAnimating(false), 450);
@@ -236,12 +257,9 @@ export default function KioskPage() {
   const numericCoinWithdraw = parseInt(coinInput, 10) || 0;
   const rupiahEstimated = numericCoinWithdraw * COIN_TO_RUPIAH_RATE;
 
+  // IN-SCREEN DEPOSIT EXECUTION
   const handleSetor = () => {
-    if (!user) {
-      router.push("/login");
-      return;
-    }
-    if (totalGrams <= 0) return;
+    if (!user || totalGrams <= 0) return;
 
     setDepositStep(1);
     setTimeout(() => setDepositStep(2), 450);
@@ -257,7 +275,6 @@ export default function KioskPage() {
         now.toLocaleTimeString(language === "en" ? "en-US" : "id-ID", {
           hour: "2-digit",
           minute: "2-digit",
-          second: "2-digit",
         }) + (language === "en" ? " UTC+7" : " WIB");
 
       const breakdown: DepositReceiptSummary["breakdown"] = [];
@@ -279,7 +296,7 @@ export default function KioskPage() {
           saveVendingTransaction(tx);
           breakdown.push({
             type: cat,
-            label: getCategoryLabel(cat),
+            label: getShortName(cat),
             grams: g,
             coins,
           });
@@ -292,29 +309,25 @@ export default function KioskPage() {
         paper: prev.paper + binGrams.paper,
       }));
 
-      setReceiptData({
+      setDepositReceipt({
         id: "RVM-" + Date.now().toString(36).toUpperCase(),
         formattedTime,
-        createdAt: formattedDate,
-        userName: user.fullName,
         totalGrams,
         totalCoins: totalCoinsEarned,
         breakdown,
       });
 
+      setBinGrams({ can: 0, snack: 0, paper: 0 });
+      setLastDetected(null);
       setDepositStep(0);
-      setShowReceipt(true);
     }, 1350);
   };
 
+  // IN-SCREEN WITHDRAW EXECUTION
   const handleTukarUang = (e: React.FormEvent) => {
     e.preventDefault();
     setWithdrawError("");
-    if (!user) {
-      setWithdrawError(t.withdrawErrLogin);
-      router.push("/login");
-      return;
-    }
+    if (!user) return;
     if (numericCoinWithdraw <= 0) {
       setWithdrawError(t.withdrawErrAmount);
       return;
@@ -335,8 +348,8 @@ export default function KioskPage() {
       const res = redeemCoinsToEwallet(numericCoinWithdraw, withdrawEwallet, withdrawPhone);
       setWithdrawStep(0);
       if (res.success && res.data) {
-        setWithdrawReceiptData(res.data);
-        setShowWithdrawReceipt(true);
+        setWithdrawReceipt(res.data);
+        setCoinInput("");
       } else {
         setWithdrawError(res.message);
       }
@@ -349,309 +362,540 @@ export default function KioskPage() {
     setCoinInput(clean);
   };
 
-  const selectedEwalletObj = EWALLET_OPTIONS.find((w) => w.id === withdrawReceiptData?.ewalletType);
+  const selectedEwalletObj = EWALLET_OPTIONS.find((w) => w.id === withdrawReceipt?.ewalletType);
 
   return (
-    <div className="min-h-screen py-6 sm:py-8 px-3.5 sm:px-6 text-st-text">
-      <div className="max-w-xl mx-auto space-y-8">
-        {/* AUTH REQUIRED */}
-        {!isCheckingAuth && !user && (
-          <div className="p-5 rounded-xl border-2 border-st-amber bg-st-card text-center space-y-3 st-shadow">
-            <div className="w-11 h-11 rounded-xl mx-auto flex items-center justify-center text-xl bg-st-amber-light text-st-amber">
-              🔒
-            </div>
-            <h2 className="text-base font-bold">
-              {language === "en" ? "Authentication Required" : "Akses Memerlukan Akun"}
-            </h2>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <Link
-                href="/login"
-                className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark shadow-sm active:scale-95"
-              >
-                {t.navLogin}
-              </Link>
-              <Link
-                href="/register"
-                className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider border-2 border-st-border-muted text-st-text active:scale-95"
-              >
-                {t.navRegister}
-              </Link>
-            </div>
-          </div>
-        )}
+    <div className="min-h-screen py-5 sm:py-7 px-3 sm:px-6 text-st-text">
+      <div className="max-w-2xl mx-auto space-y-4">
+        {/* ===== ALL-IN-ONE REALISTIC RVM CABINET ===== */}
+        <div className="relative mx-auto">
+          {/* 3D Left Side Cabinet Wall */}
+          <div className="hidden sm:block absolute top-4 -left-4 bottom-6 w-4 rounded-l-2xl border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
+          {/* 3D Right Subtle Edge */}
+          <div className="hidden sm:block absolute top-4 -right-2 bottom-6 w-2 rounded-r-xl border-2 border-l-0 border-[#9ca8a0] bg-[#d8deda]" />
 
-        {/* ===== STANDING RECOIN RVM CABINET (MATCHING REFERENCE PHOTO) ===== */}
-        <div
-          id="timbang-section"
-          className={`transition ${!user ? "opacity-50 pointer-events-none select-none" : ""}`}
-        >
-          {/* 3D Side Accent Wrapper */}
-          <div className="relative mx-auto max-w-[440px]">
-            {/* Left Green/Amber 3D Side Panel */}
-            <div className="hidden sm:block absolute top-4 -left-3.5 bottom-5 w-3.5 rounded-l-xl border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
-
-            {/* MAIN WHITE RVM BODY */}
-            <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[6px_8px_0px_0px_var(--st-shadow)] overflow-hidden">
-              {/* 1. TOP LIGHTBOX HEADER WITH RECOIN LOGO */}
-              <div className="bg-white border-b-2 border-[#d9dfd9] px-6 py-4 flex items-center justify-center">
-                <div className="w-40 sm:w-44 bg-[#1f6f4a] rounded-xl px-4 py-2 flex items-center justify-center shadow-sm">
-                  <Image
-                    src="/logo-recoin.png"
-                    alt="RECOIN"
-                    width={320}
-                    height={100}
-                    priority
-                    className="w-full h-auto object-contain"
-                  />
-                </div>
+          {/* MAIN WHITE CABINET */}
+          <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[8px_10px_0px_0px_var(--st-shadow)] overflow-hidden">
+            {/* 1. COMPACT TOP HEADER: LOGO RECOIN ONLY (NO BIG BOX FRAME) */}
+            <div className="bg-white border-b border-[#e2e7e3] px-5 py-2.5 flex items-center justify-between">
+              <div className="w-24 sm:w-28">
+                <Image
+                  src="/logo-recoin.png"
+                  alt="RECOIN"
+                  width={240}
+                  height={80}
+                  priority
+                  className="w-full h-auto object-contain brightness-90 contrast-125"
+                  style={{ filter: "drop-shadow(0 1px 1px rgba(0,0,0,0.25))" }}
+                />
               </div>
 
-              {/* 2. CENTER TOUCHSCREEN DISPLAY */}
-              <div className="px-4 sm:px-6 pt-4 pb-3">
-                <div className="rounded-2xl border-[5px] border-[#1f6f4a] bg-[#14402c] p-1 shadow-md">
-                  <div className="rounded-xl bg-[#eef3ee] overflow-hidden">
-                    {/* Screen Top Bar */}
-                    <div className="bg-[#1f6f4a] text-white px-3 py-1.5 flex items-center justify-between text-[10px] font-mono font-bold tracking-wider">
-                      <span>RECOIN • RVM</span>
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            crushingSlot ? "bg-amber-300 animate-ping" : "bg-emerald-300 animate-pulse"
-                          }`}
-                        />
-                        {crushingSlot ? "CRUSHING" : "ONLINE"}
-                      </span>
-                    </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    crushingSlot ? "bg-amber-400 animate-ping" : "bg-emerald-500 animate-pulse"
+                  }`}
+                />
+                {user && (
+                  <span className="text-xs font-mono font-bold text-[#d97706] bg-[#fef3c7] px-2.5 py-1 rounded-lg border border-amber-300 tabular-nums">
+                    🪙 {(user.coinBalance || 0).toLocaleString("id-ID")}
+                  </span>
+                )}
+              </div>
+            </div>
 
-                    {/* Screen Metrics: BERAT & KOIN */}
-                    <div className="p-3 grid grid-cols-2 gap-2.5">
-                      <div className="rounded-xl bg-white border border-[#d6e0d7] p-2.5 text-center shadow-xs">
-                        <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
-                          <ScaleEmblem size={13} className="text-[#1f6f4a]" />
-                          <span>{language === "en" ? "WEIGHT" : "BERAT"}</span>
-                        </div>
-                        <div
-                          className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#17261e] mt-0.5 ${
-                            coinAnimating ? "animate-weight-bounce" : ""
-                          }`}
-                        >
-                          {(totalGrams / 1000).toFixed(2)} <span className="text-xs font-bold">kg</span>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-white border border-[#d6e0d7] p-2.5 text-center shadow-xs">
-                        <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
-                          <CoinEmblem size={13} className="text-[#d97706]" />
-                          <span>{language === "en" ? "COINS" : "KOIN"}</span>
-                        </div>
-                        <div
-                          className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#d97706] mt-0.5 ${
-                            coinAnimating ? "animate-coin-pop" : ""
-                          }`}
-                        >
-                          {totalCoinsEarned.toLocaleString("id-ID")}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Screen Action Button */}
-                    <div className="px-3 pb-3 flex gap-2">
+            {/* 2. LARGE INTERACTIVE TOUCHSCREEN (ALL FLOWS HAPPEN INSIDE HERE) */}
+            <div className="px-3.5 sm:px-6 pt-3.5 pb-2">
+              <div className="rounded-2xl border-[6px] border-[#1f6f4a] bg-[#14402c] p-1 shadow-lg">
+                <div className="rounded-xl bg-[#eef3ee] overflow-hidden min-h-[270px] sm:min-h-[295px] flex flex-col">
+                  {/* Touchscreen Top Tabs */}
+                  <div className="bg-[#1f6f4a] px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 w-full">
                       <button
                         type="button"
-                        onClick={handleSetor}
-                        disabled={!user || depositStep > 0 || totalGrams <= 0}
-                        className="flex-1 py-2.5 rounded-lg bg-[#1f6f4a] text-white font-bold text-[11px] uppercase tracking-wider cursor-pointer disabled:opacity-40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
-                      >
-                        <CoinEmblem size={14} />
-                        <span>{language === "en" ? "CLAIM COINS" : "SETOR & KLAIM KOIN"}</span>
-                      </button>
-                      {totalGrams > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setBinGrams({ can: 0, snack: 0, paper: 0 })}
-                          className="px-3 py-2.5 rounded-lg bg-white border border-[#cfd8d0] text-[10px] font-mono font-bold text-[#5d6f64] hover:text-red-600 cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. THREE REALISTIC INTAKE HOLES (2 ROUND + 1 RECTANGULAR PAPER SLOT) */}
-              <div className="px-3.5 sm:px-5 pt-2 pb-5">
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 items-start">
-                  {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
-                    const isHover = hoverSlot === slot;
-                    const isCrushing = crushingSlot === slot;
-                    const isRejected = rejectedSlot === slot;
-                    const sessionG = binGrams[slot];
-                    const totalStored = storedBinGrams[slot] + sessionG;
-                    const fillPct = Math.min(100, Math.round((totalStored / MAX_BIN_GRAMS) * 100));
-                    const isPaperSlot = slot === "paper";
-
-                    return (
-                      <div
-                        key={slot}
-                        data-slot={slot}
-                        className={`rounded-xl p-2 flex flex-col items-center text-center transition-all ${
-                          isRejected
-                            ? "bg-red-100 ring-2 ring-red-500 scale-[0.97]"
-                            : isHover
-                            ? "bg-emerald-50 ring-2 ring-emerald-500 scale-[1.03]"
-                            : ""
+                        onClick={() => {
+                          setScreenMode("deposit");
+                          setWithdrawReceipt(null);
+                        }}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                          screenMode === "deposit"
+                            ? "bg-white text-[#1f6f4a] shadow-sm"
+                            : "bg-black/20 text-white/80 hover:bg-black/30"
                         }`}
                       >
-                        {/* INTAKE HOLE WITH GREEN LED GLOW */}
-                        {isPaperSlot ? (
-                          /* 3. RECTANGULAR PAPER SLOT (matches photo) */
-                          <div
-                            data-slot={slot}
-                            className={`relative w-full h-16 sm:h-20 rounded-xl border-[3px] flex items-center justify-center transition-all overflow-hidden ${
-                              isRejected
-                                ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_8px_16px_rgba(0,0,0,0.95)]"
-                                : isHover
-                                ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_8px_16px_rgba(0,0,0,0.95)] scale-105"
-                                : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_10px_18px_rgba(0,0,0,0.95)]"
-                            }`}
+                        <ScaleEmblem size={14} />
+                        <span>{language === "en" ? "Deposit" : "Setor Sampah"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScreenMode("withdraw");
+                          setDepositReceipt(null);
+                        }}
+                        className={`flex-1 py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                          screenMode === "withdraw"
+                            ? "bg-[#f59e0b] text-white shadow-sm"
+                            : "bg-black/20 text-white/80 hover:bg-black/30"
+                        }`}
+                      >
+                        <WalletPayoutEmblem size={14} />
+                        <span>{language === "en" ? "E-Wallet" : "Cairkan E-Wallet"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* SCREEN BODY CONTENT */}
+                  <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-center">
+                    {/* IF NOT LOGGED IN */}
+                    {!isCheckingAuth && !user ? (
+                      <div className="text-center space-y-3 py-4">
+                        <div className="text-3xl">🔒</div>
+                        <p className="text-xs font-bold text-[#17261e]">
+                          {language === "en" ? "Sign in to operate RVM" : "Masuk akun untuk menggunakan mesin"}
+                        </p>
+                        <div className="flex items-center justify-center gap-2">
+                          <Link
+                            href="/login"
+                            className="px-5 py-2 rounded-lg font-bold text-xs uppercase text-white bg-[#1f6f4a] border-2 border-[#14402c] active:scale-95"
                           >
-                            {/* Horizontal slot slit */}
-                            <div
-                              data-slot={slot}
-                              className="w-4/5 h-3.5 rounded-full bg-black border border-emerald-400/40 shadow-[0_0_8px_rgba(52,211,153,0.5)] pointer-events-none"
-                            />
-                            {isCrushing && (
-                              <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
-                            )}
-                            {isCrushing && (
-                              <img
-                                src={getTrashImage(slot)}
-                                alt=""
-                                className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
-                              />
+                            {t.navLogin}
+                          </Link>
+                          <Link
+                            href="/register"
+                            className="px-5 py-2 rounded-lg font-bold text-xs uppercase bg-white border-2 border-[#cfd8d0] text-[#17261e] active:scale-95"
+                          >
+                            {t.navRegister}
+                          </Link>
+                        </div>
+                      </div>
+                    ) : screenMode === "deposit" ? (
+                      /* ===== TOUCHSCREEN MODE 1: SETOR & AUTO-DETECT ===== */
+                      depositStep > 0 ? (
+                        /* In-screen loading sequence */
+                        <div className="text-center space-y-3 py-6 animate-scale-up">
+                          <div className="w-11 h-11 mx-auto rounded-full border-4 border-[#dcebd9] border-t-[#1f6f4a] animate-spin" />
+                          <p className="text-xs font-bold text-[#1f6f4a]">
+                            {depositStep === 1 && (language === "en" ? "Compacting & Weighing..." : "Menghancurkan & Menimbang...")}
+                            {depositStep === 2 && (language === "en" ? "Verifying Waste Type..." : "Verifikasi Kategori...")}
+                            {depositStep === 3 && (language === "en" ? "Crediting Coins..." : "Mengirim Koin ke Akun...")}
+                          </p>
+                          <div className="w-48 mx-auto h-2 bg-white rounded-full overflow-hidden border border-[#14402c]">
+                            <div className="h-full bg-[#1f6f4a] transition-all duration-300" style={{ width: `${depositStep * 33}%` }} />
+                          </div>
+                        </div>
+                      ) : depositReceipt ? (
+                        /* In-screen deposit success receipt */
+                        <div className="space-y-3 animate-scale-up">
+                          <div className="bg-white rounded-xl border-2 border-[#1f6f4a] p-3.5 text-center space-y-1">
+                            <span className="text-[10px] font-mono font-bold uppercase text-[#1f6f4a]">
+                              ✓ {t.receiptDepositSuccess}
+                            </span>
+                            <div className="text-2xl font-extrabold font-mono text-[#d97706] tabular-nums">
+                              +{depositReceipt.totalCoins} RECOIN
+                            </div>
+                            <div className="flex justify-center gap-2 flex-wrap pt-1">
+                              {depositReceipt.breakdown.map((b) => (
+                                <span
+                                  key={b.type}
+                                  className="text-[10px] font-mono bg-[#eef3ee] px-2 py-0.5 rounded font-semibold"
+                                >
+                                  {b.label} {b.grams}g (+{b.coins}🪙)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDepositReceipt(null)}
+                              className="py-2.5 rounded-lg bg-white border-2 border-[#cfd8d0] text-xs font-bold text-[#17261e] cursor-pointer active:scale-95"
+                            >
+                              {t.btnWeighAgain}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDepositReceipt(null);
+                                setScreenMode("withdraw");
+                              }}
+                              className="py-2.5 rounded-lg bg-[#d97706] border-2 border-amber-800 text-xs font-bold text-white cursor-pointer active:scale-95"
+                            >
+                              {t.btnRedeemCoins} →
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* Live Scale & Coin Readout inside RVM Screen */
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="rounded-xl bg-white border-2 border-[#d6e0d7] p-3 text-center shadow-xs">
+                              <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
+                                <ScaleEmblem size={14} className="text-[#1f6f4a]" />
+                                <span>{language === "en" ? "WEIGHT" : "BERAT"}</span>
+                              </div>
+                              <div
+                                className={`text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#17261e] mt-1 ${
+                                  coinAnimating ? "animate-weight-bounce" : ""
+                                }`}
+                              >
+                                {(totalGrams / 1000).toFixed(2)} <span className="text-xs font-bold">kg</span>
+                              </div>
+                              <div className="text-[10px] font-mono text-[#5d6f64] tabular-nums">({totalGrams} g)</div>
+                            </div>
+
+                            <div className="rounded-xl bg-white border-2 border-[#d6e0d7] p-3 text-center shadow-xs">
+                              <div className="flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#5d6f64] uppercase">
+                                <CoinEmblem size={14} className="text-[#d97706]" />
+                                <span>{language === "en" ? "COINS" : "KOIN"}</span>
+                              </div>
+                              <div
+                                className={`text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#d97706] mt-1 ${
+                                  coinAnimating ? "animate-coin-pop" : ""
+                                }`}
+                              >
+                                +{totalCoinsEarned.toLocaleString("id-ID")}
+                              </div>
+                              <div className="text-[10px] font-mono text-[#5d6f64] tabular-nums">
+                                ≈ Rp{(totalCoinsEarned * COIN_TO_RUPIAH_RATE).toLocaleString("id-ID")}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Compact Auto-Detect Pill */}
+                          <div className="h-7 flex items-center justify-center">
+                            {lastDetected ? (
+                              <span className="px-3 py-1 rounded-full bg-[#dcebd9] border border-[#1f6f4a]/40 text-[11px] font-mono font-bold text-[#14402c] animate-scale-up">
+                                ✓ {lastDetected.label} • +{lastDetected.weight}g • +{lastDetected.coins} Koin
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-mono text-[#5d6f64]">
+                                {language === "en" ? "Drop waste into slots below ↓" : "Masukkan sampah ke lubang di bawah ↓"}
+                              </span>
                             )}
                           </div>
-                        ) : (
-                          /* 1 & 2. ROUND INTAKE HOLES (matches photo) */
-                          <div
-                            data-slot={slot}
-                            className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-[3px] flex items-center justify-center transition-all overflow-hidden ${
-                              isRejected
-                                ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_10px_18px_rgba(0,0,0,0.95)]"
-                                : isHover
-                                ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_10px_18px_rgba(0,0,0,0.95)] scale-105"
-                                : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_12px_20px_rgba(0,0,0,0.95)]"
-                            }`}
-                          >
-                            <div
-                              data-slot={slot}
-                              className="absolute inset-2 rounded-full border border-emerald-400/20 pointer-events-none"
-                            />
-                            {isCrushing && (
-                              <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={handleSetor}
+                              disabled={totalGrams <= 0}
+                              className="flex-1 py-3 rounded-xl bg-[#1f6f4a] text-white font-bold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm border-2 border-[#14402c]"
+                            >
+                              <CoinEmblem size={15} />
+                              <span>{language === "en" ? "CLAIM COINS NOW" : "TUKAR JADI KOIN"}</span>
+                            </button>
+                            {totalGrams > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBinGrams({ can: 0, snack: 0, paper: 0 });
+                                  setLastDetected(null);
+                                }}
+                                className="px-3.5 py-3 rounded-xl bg-white border-2 border-[#cfd8d0] text-[11px] font-mono font-bold text-[#5d6f64] hover:text-red-600 cursor-pointer"
+                              >
+                                Reset
+                              </button>
                             )}
-                            {isCrushing && (
-                              <img
-                                src={getTrashImage(slot)}
-                                alt=""
-                                className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
-                              />
+                          </div>
+                        </div>
+                      )
+                    ) : /* ===== TOUCHSCREEN MODE 2: CAIRKAN E-WALLET ===== */
+                    withdrawStep > 0 ? (
+                      <div className="text-center space-y-3 py-6 animate-scale-up">
+                        <div className="w-11 h-11 mx-auto rounded-full border-4 border-[#fef3c7] border-t-[#d97706] animate-spin" />
+                        <p className="text-xs font-bold text-[#d97706]">
+                          {withdrawStep === 1 && `Menghubungkan ke ${withdrawEwallet}...`}
+                          {withdrawStep === 2 && "Memvalidasi Nomor Tujuan..."}
+                          {withdrawStep === 3 && "Mengirim Saldo Instan..."}
+                        </p>
+                        <div className="w-48 mx-auto h-2 bg-white rounded-full overflow-hidden border border-[#14402c]">
+                          <div className="h-full bg-[#d97706] transition-all duration-300" style={{ width: `${withdrawStep * 33}%` }} />
+                        </div>
+                      </div>
+                    ) : withdrawReceipt ? (
+                      /* In-screen withdraw success receipt */
+                      <div className="space-y-3 animate-scale-up">
+                        <div className="bg-white rounded-xl border-2 border-[#1f6f4a] p-3.5 text-center space-y-1.5">
+                          <span className="text-[10px] font-mono font-bold uppercase text-[#1f6f4a]">
+                            ✓ {t.receiptWithdrawSuccess}
+                          </span>
+                          <div className="text-2xl font-extrabold font-mono text-[#1f6f4a] tabular-nums">
+                            Rp{withdrawReceipt.rupiahReceived.toLocaleString("id-ID")}
+                          </div>
+                          <div className="flex items-center justify-center gap-2 pt-0.5">
+                            {selectedEwalletObj && (
+                              <img src={selectedEwalletObj.logo} alt={selectedEwalletObj.alt} className="h-4 w-auto object-contain" />
                             )}
+                            <span className="text-xs font-mono text-[#5d6f64]">{withdrawReceipt.phone}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setWithdrawReceipt(null)}
+                          className="w-full py-2.5 rounded-lg bg-[#1f6f4a] text-white text-xs font-bold uppercase cursor-pointer active:scale-95"
+                        >
+                          {t.btnDone}
+                        </button>
+                      </div>
+                    ) : (
+                      /* In-screen E-Wallet Redemption Form */
+                      <form onSubmit={handleTukarUang} className="space-y-2.5">
+                        {withdrawError && (
+                          <div className="p-2 rounded-lg border border-red-300 bg-red-50 text-red-600 text-[11px] font-semibold text-center">
+                            ⚠️ {withdrawError}
                           </div>
                         )}
 
-                        {/* Category Title */}
-                        <div className="mt-2 text-[11px] sm:text-xs font-extrabold text-[#17261e] tracking-tight">
-                          {getCategoryLabel(slot)}
+                        {/* 3 E-Wallet Logo Buttons */}
+                        <div className="grid grid-cols-3 gap-2">
+                          {EWALLET_OPTIONS.map((wallet) => {
+                            const isSelected = withdrawEwallet === wallet.id;
+                            return (
+                              <button
+                                key={wallet.id}
+                                type="button"
+                                onClick={() => setWithdrawEwallet(wallet.id)}
+                                className={`relative h-12 rounded-xl border-2 bg-white p-2 flex items-center justify-center cursor-pointer transition-all active:scale-95 ${
+                                  isSelected ? "border-[#d97706] ring-2 ring-[#d97706]/30" : "border-[#d6e0d7] opacity-70 hover:opacity-100"
+                                }`}
+                              >
+                                <img src={wallet.logo} alt={wallet.alt} className="max-h-6 w-auto object-contain" />
+                                {isSelected && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#d97706] text-white text-[9px] font-bold flex items-center justify-center">
+                                    ✓
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
 
-                        {/* Animated Crusher Gears Window (No text) */}
-                        <div className="mt-1.5 w-full h-7 rounded-md border border-[#cfd8d0] bg-[#12261b] flex items-center justify-center gap-1.5 overflow-hidden">
-                          <CrusherGear
-                            className={`w-4 h-4 text-emerald-400/80 ${
-                              isCrushing ? "animate-crush-spin text-amber-300" : ""
-                            }`}
-                          />
-                          <CrusherGear
-                            className={`w-4 h-4 text-emerald-500/70 ${
-                              isCrushing ? "animate-crush-spin-rev text-amber-300" : ""
-                            }`}
-                          />
-                        </div>
-
-                        {/* Thin Max 5kg Bar */}
-                        <div className="w-full mt-1.5 space-y-0.5">
-                          <div className="w-full h-1.5 rounded-full bg-[#e3e7e3] overflow-hidden">
-                            <div
-                              className={`h-full transition-all duration-300 ${
-                                fillPct > 85 ? "bg-red-500" : "bg-[#1f6f4a]"
-                              }`}
-                              style={{ width: `${fillPct}%` }}
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="relative flex items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="Koin"
+                              value={coinInput}
+                              onChange={handleCoinChange}
+                              className="w-full px-3 py-2 rounded-lg border-2 border-[#d6e0d7] bg-white font-mono text-sm outline-none focus:border-[#d97706] tabular-nums pr-12"
                             />
+                            <button
+                              type="button"
+                              onClick={() => setCoinInput(String(user?.coinBalance || 0))}
+                              className="absolute right-2 text-[10px] font-mono font-bold text-[#d97706] hover:underline cursor-pointer"
+                            >
+                              Max
+                            </button>
                           </div>
-                          <div className="flex justify-between text-[9px] font-mono text-[#5d6f64] tabular-nums">
-                            <span>+{(sessionG)}g</span>
-                            <span>{fillPct}%</span>
+
+                          <div className="px-3 py-2 rounded-lg border-2 border-[#d6e0d7] bg-white font-mono text-sm font-bold text-[#1f6f4a] flex items-center justify-between tabular-nums">
+                            <span>Rp{rupiahEstimated.toLocaleString("id-ID")}</span>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+
+                        <div className="flex gap-2">
+                          <input
+                            type="tel"
+                            required
+                            placeholder="08xxxxxxxxxx"
+                            value={withdrawPhone}
+                            onChange={(e) => setWithdrawPhone(e.target.value)}
+                            className="flex-1 px-3 py-2 rounded-lg border-2 border-[#d6e0d7] bg-white font-mono text-sm outline-none focus:border-[#d97706]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={numericCoinWithdraw <= 0}
+                            className="px-4 py-2 rounded-lg bg-[#d97706] border-2 border-amber-800 text-white font-bold text-xs uppercase cursor-pointer disabled:opacity-45 active:scale-95 shrink-0"
+                          >
+                            {language === "en" ? "CASH OUT" : "CAIRKAN"}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* 4. STAINLESS STEEL BASE KICKPLATE */}
-              <div className="h-6 bg-gradient-to-b from-[#d1d5db] to-[#9ca3af] border-t-2 border-[#6b7280]" />
+              {/* Tiny Optical QR Scanner Lens below Touchscreen (like photo) */}
+              <div className="flex justify-center mt-2">
+                <div className="w-8 h-8 rounded-md bg-[#111e17] border-2 border-[#8fa096] flex items-center justify-center shadow-inner">
+                  <div className="w-3.5 h-3.5 rounded-sm bg-white/85 border border-black/30" />
+                </div>
+              </div>
             </div>
 
-            {/* Machine Feet */}
-            <div className="mx-8 flex justify-between">
-              <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
-              <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
+            {/* 3. THREE REALISTIC INTAKE HOLES (2 ROUND + 1 PAPER SLOT) */}
+            <div className="px-4 sm:px-6 pt-1 pb-5">
+              <div className="grid grid-cols-3 gap-3 items-start">
+                {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
+                  const isHover = hoverSlot === slot;
+                  const isCrushing = crushingSlot === slot;
+                  const isRejected = rejectedSlot === slot;
+                  const sessionG = binGrams[slot];
+                  const totalStored = storedBinGrams[slot] + sessionG;
+                  const fillPct = Math.min(100, Math.round((totalStored / MAX_BIN_GRAMS) * 100));
+                  const isPaperSlot = slot === "paper";
+
+                  return (
+                    <div
+                      key={slot}
+                      data-slot={slot}
+                      className={`rounded-xl p-2 flex flex-col items-center text-center transition-all ${
+                        isRejected
+                          ? "bg-red-100 ring-2 ring-red-500 scale-[0.97]"
+                          : isHover
+                          ? "bg-emerald-50 ring-2 ring-emerald-500 scale-[1.03]"
+                          : ""
+                      }`}
+                    >
+                      {isPaperSlot ? (
+                        <div
+                          data-slot={slot}
+                          className={`relative w-full h-16 sm:h-20 rounded-xl border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                            isRejected
+                              ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_8px_16px_rgba(0,0,0,0.95)]"
+                              : isHover
+                              ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_8px_16px_rgba(0,0,0,0.95)] scale-105"
+                              : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_10px_18px_rgba(0,0,0,0.95)]"
+                          }`}
+                        >
+                          <div
+                            data-slot={slot}
+                            className="w-4/5 h-3.5 rounded-full bg-black border border-emerald-400/40 shadow-[0_0_8px_rgba(52,211,153,0.5)] pointer-events-none"
+                          />
+                          {isCrushing && (
+                            <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+                          )}
+                          {isCrushing && (
+                            <img
+                              src={getTrashImage(slot)}
+                              alt=""
+                              className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          data-slot={slot}
+                          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                            isRejected
+                              ? "border-red-500 bg-[#1a0505] shadow-[0_0_14px_rgba(239,68,68,0.6),inset_0_10px_18px_rgba(0,0,0,0.95)]"
+                              : isHover
+                              ? "border-emerald-400 bg-[#051a0f] shadow-[0_0_18px_rgba(52,211,153,0.75),inset_0_10px_18px_rgba(0,0,0,0.95)] scale-105"
+                              : "border-[#34d399]/80 bg-[#07150d] shadow-[0_0_10px_rgba(52,211,153,0.35),inset_0_12px_20px_rgba(0,0,0,0.95)]"
+                          }`}
+                        >
+                          <div
+                            data-slot={slot}
+                            className="absolute inset-2 rounded-full border border-emerald-400/20 pointer-events-none"
+                          />
+                          {isCrushing && (
+                            <div className="absolute inset-x-0 h-1 bg-emerald-400 shadow-[0_0_10px_#34d399] animate-scan-beam z-20 pointer-events-none" />
+                          )}
+                          {isCrushing && (
+                            <img
+                              src={getTrashImage(slot)}
+                              alt=""
+                              className="absolute w-11 h-11 object-contain rounded animate-crush-squash z-10 pointer-events-none"
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      <div className="mt-2 text-[11px] sm:text-xs font-extrabold text-[#17261e]">
+                        {getCategoryLabel(slot)}
+                      </div>
+
+                      {/* Crusher Gears Window */}
+                      <div className="mt-1.5 w-full h-7 rounded-md border border-[#cfd8d0] bg-[#12261b] flex items-center justify-center gap-1.5 overflow-hidden">
+                        <CrusherGear
+                          className={`w-4 h-4 text-emerald-400/80 ${
+                            isCrushing ? "animate-crush-spin text-amber-300" : ""
+                          }`}
+                        />
+                        <CrusherGear
+                          className={`w-4 h-4 text-emerald-500/70 ${
+                            isCrushing ? "animate-crush-spin-rev text-amber-300" : ""
+                          }`}
+                        />
+                      </div>
+
+                      <div className="w-full mt-1.5 space-y-0.5">
+                        <div className="w-full h-1.5 rounded-full bg-[#e3e7e3] overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-300 ${
+                              fillPct > 85 ? "bg-red-500" : "bg-[#1f6f4a]"
+                            }`}
+                            style={{ width: `${fillPct}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[9px] font-mono text-[#5d6f64] tabular-nums">
+                          <span>+{sessionG}g</span>
+                          <span>{fillPct}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* 4. STAINLESS STEEL BASE KICKPLATE */}
+            <div className="h-6 bg-gradient-to-b from-[#d1d5db] to-[#9ca3af] border-t-2 border-[#6b7280]" />
           </div>
 
-          {/* SCATTERED REAL TRASH IN FRONT OF MACHINE (NO BOXES, NO TEXT, NO GRAMS) */}
-          <div className="mt-4 rounded-2xl border-2 border-dashed border-st-dark/35 bg-[#ede7d7] p-4 space-y-2">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setTrayItems((prev) => [...prev.slice(-7), createRandomItem()])}
-                className="px-3 py-1 rounded-lg bg-st-primary text-white text-[10px] font-bold border border-st-dark hover:opacity-90 active:scale-95 cursor-pointer"
-              >
-                + {language === "en" ? "More Trash" : "Tambah Sampah"}
-              </button>
-            </div>
+          {/* Machine Feet */}
+          <div className="mx-10 flex justify-between">
+            <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
+            <div className="w-8 h-3 bg-[#374151] rounded-b-md" />
+          </div>
+        </div>
 
-            <div className="min-h-[96px] flex flex-wrap items-center justify-around gap-4 sm:gap-6 py-1">
-              {trayItems.map((item) => {
-                const isBeingDragged = activeDrag?.item.id === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    onPointerDown={(e) => {
-                      if (!user) return;
-                      e.preventDefault();
-                      setActiveDrag({ item, x: e.clientX, y: e.clientY });
-                    }}
-                    style={{
-                      transform: `rotate(${item.rotate}deg) scale(${item.scale})`,
-                    }}
-                    className={`touch-none select-none cursor-grab active:cursor-grabbing transition-transform hover:scale-110 ${
-                      isBeingDragged ? "opacity-25" : "opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={getTrashImage(item.type)}
-                      alt=""
-                      draggable={false}
-                      className="w-16 h-16 sm:w-20 sm:h-20 object-contain mix-blend-multiply pointer-events-none drop-shadow-sm"
-                    />
-                  </div>
-                );
-              })}
-            </div>
+        {/* ===== SCATTERED REAL TRASH AT BOTTOM (DRAG TO SLOTS ABOVE) ===== */}
+        <div
+          className={`rounded-2xl border-2 border-dashed border-st-dark/35 bg-[#ede7d7] p-4 space-y-2 transition ${
+            !user ? "opacity-50 pointer-events-none select-none" : ""
+          }`}
+        >
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setTrayItems((prev) => [...prev.slice(-7), createRandomItem()])}
+              className="px-3 py-1 rounded-lg bg-st-primary text-white text-[10px] font-bold border border-st-dark hover:opacity-90 active:scale-95 cursor-pointer"
+            >
+              + {language === "en" ? "More Trash" : "Tambah Sampah"}
+            </button>
+          </div>
+
+          <div className="min-h-[96px] flex flex-wrap items-center justify-around gap-4 sm:gap-6 py-1">
+            {trayItems.map((item) => {
+              const isBeingDragged = activeDrag?.item.id === item.id;
+              return (
+                <div
+                  key={item.id}
+                  onPointerDown={(e) => {
+                    if (!user) return;
+                    e.preventDefault();
+                    setActiveDrag({ item, x: e.clientX, y: e.clientY });
+                  }}
+                  style={{
+                    transform: `rotate(${item.rotate}deg) scale(${item.scale})`,
+                  }}
+                  className={`touch-none select-none cursor-grab active:cursor-grabbing transition-transform hover:scale-110 ${
+                    isBeingDragged ? "opacity-25" : "opacity-100"
+                  }`}
+                >
+                  <img
+                    src={getTrashImage(item.type)}
+                    alt=""
+                    draggable={false}
+                    className="w-16 h-16 sm:w-20 sm:h-20 object-contain mix-blend-multiply pointer-events-none drop-shadow-sm"
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -668,407 +912,7 @@ export default function KioskPage() {
             />
           </div>
         )}
-
-        {/* ===== SECTION 2: TUKAR KOIN KE E-WALLET ===== */}
-        <div
-          id="tukar-koin-section"
-          className={`rounded-2xl border-2 border-st-amber bg-st-card st-shadow-lg overflow-hidden transition scroll-mt-20 ${
-            !user ? "opacity-50 pointer-events-none select-none" : ""
-          }`}
-        >
-          <div className="px-5 py-3.5 border-b-2 border-amber-700 flex items-center justify-between bg-st-amber text-white">
-            <h2 className="text-sm sm:text-base font-extrabold flex items-center gap-2 uppercase tracking-wide">
-              <WalletPayoutEmblem size={18} className="text-white" />
-              {t.stepWithdrawTitle}
-            </h2>
-            {user && (
-              <span className="text-xs font-mono font-bold bg-black/20 px-2.5 py-1 rounded">
-                🪙 {(user.coinBalance || 0).toLocaleString("id-ID")}
-              </span>
-            )}
-          </div>
-
-          <div className="p-5 space-y-5">
-            {withdrawError && (
-              <div className="p-3 rounded-lg border-2 border-red-300 text-xs text-center font-semibold bg-red-500/10 text-red-600">
-                ⚠️ {withdrawError}
-              </div>
-            )}
-
-            <form onSubmit={handleTukarUang} className="space-y-5">
-              {/* E-WALLET LOGO IMAGE SELECTOR */}
-              <div>
-                <div className="grid grid-cols-3 gap-3">
-                  {EWALLET_OPTIONS.map((wallet) => {
-                    const isSelected = withdrawEwallet === wallet.id;
-                    return (
-                      <button
-                        key={wallet.id}
-                        type="button"
-                        disabled={!user}
-                        onClick={() => setWithdrawEwallet(wallet.id)}
-                        className={`relative h-16 sm:h-20 rounded-xl border-2 bg-white p-3 flex items-center justify-center cursor-pointer transition-all active:scale-95 ${
-                          isSelected
-                            ? "border-st-amber ring-2 ring-st-amber/40 st-shadow-sm"
-                            : "border-gray-200 opacity-70 hover:opacity-100 hover:border-st-amber/60"
-                        }`}
-                        aria-label={wallet.alt}
-                      >
-                        <img
-                          src={wallet.logo}
-                          alt={wallet.alt}
-                          className="max-h-9 sm:max-h-11 w-auto object-contain"
-                        />
-                        {isSelected && (
-                          <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-st-amber text-white text-[10px] font-bold flex items-center justify-center border-2 border-white shadow">
-                            ✓
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* COINS & RUPIAH */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-semibold uppercase tracking-wider text-st-text-muted">
-                      {t.stepWithdrawCoinsLabel}
-                    </label>
-                    {user && (user.coinBalance || 0) > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setCoinInput(String(user.coinBalance))}
-                        className="text-[10px] font-mono font-bold text-st-amber hover:underline cursor-pointer"
-                      >
-                        Max ({user.coinBalance})
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative flex items-center">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      placeholder="0"
-                      disabled={!user}
-                      value={coinInput}
-                      onChange={handleCoinChange}
-                      className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted font-mono outline-none focus:border-st-amber bg-st-cream text-st-text tabular-nums"
-                      style={{ fontSize: "16px" }}
-                    />
-                    <span className="absolute right-3 text-xs font-mono font-bold pointer-events-none inline-flex items-center gap-1 text-st-amber">
-                      <CoinEmblem size={13} /> Koin
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-                    {t.stepWithdrawEstRupiah}
-                  </label>
-                  <div
-                    className="px-4 py-3 rounded-lg border-2 border-st-border-muted font-mono font-bold flex items-center justify-between bg-st-cream text-st-primary tabular-nums"
-                    style={{ fontSize: "16px" }}
-                  >
-                    <span>Rp{rupiahEstimated.toLocaleString("id-ID")}</span>
-                    <span className="text-[10px] font-normal text-st-text-muted">
-                      {t.stepWithdrawRateNote}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* PHONE NUMBER */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-                  {t.stepWithdrawPhoneLabel}
-                </label>
-                <input
-                  type="tel"
-                  required
-                  disabled={!user}
-                  placeholder="08xxxxxxxxxx"
-                  value={withdrawPhone}
-                  onChange={(e) => setWithdrawPhone(e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted text-sm font-mono outline-none focus:border-st-amber bg-st-cream text-st-text"
-                  style={{ fontSize: "16px" }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={!user || withdrawStep > 0 || numericCoinWithdraw <= 0}
-                className="w-full py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider transition shadow-sm cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98] bg-st-amber text-white border-2 border-amber-700"
-              >
-                <WalletPayoutEmblem size={16} className="text-white" />
-                <span>
-                  {!user
-                    ? language === "en"
-                      ? "SIGN IN REQUIRED"
-                      : "MASUK KE AKUN DULU"
-                    : t.stepWithdrawBtn}
-                </span>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Back */}
-        <div className="text-center pt-1">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-st-border-muted text-xs font-mono bg-st-card text-st-text-muted hover:border-st-dark transition shadow-sm active:scale-95"
-          >
-            <span>←</span>
-            <span>{t.btnBackHome}</span>
-          </Link>
-        </div>
       </div>
-
-      {/* ===== PROCESSING OVERLAY: DEPOSIT ===== */}
-      {depositStep > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-xs rounded-xl border-2 border-st-dark p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
-            <div className="w-12 h-12 mx-auto rounded-full border-4 border-st-pale border-t-st-primary animate-spin" />
-            <div className="space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-st-primary font-bold">
-                RECOIN SYSTEM
-              </p>
-              <h3 className="text-sm font-bold">
-                {depositStep === 1 &&
-                  (language === "en" ? "Compacting & Weighing..." : "Menghancurkan & Menimbang...")}
-                {depositStep === 2 &&
-                  (language === "en" ? "Verifying Compartments..." : "Verifikasi Kompartemen...")}
-                {depositStep === 3 &&
-                  (language === "en" ? "Crediting RECOIN..." : "Mengkreditkan Koin...")}
-              </h3>
-            </div>
-            <div className="w-full h-2 bg-st-cream-dark rounded-full overflow-hidden border border-st-dark">
-              <div
-                className="h-full bg-st-primary transition-all duration-300"
-                style={{ width: `${depositStep * 33}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== PROCESSING OVERLAY: WITHDRAW ===== */}
-      {withdrawStep > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-xs rounded-xl border-2 border-st-amber p-6 st-shadow-lg bg-st-card text-st-text text-center space-y-4 animate-scale-up">
-            <div className="w-12 h-12 mx-auto rounded-full border-4 border-st-amber-light border-t-st-amber animate-spin" />
-            <div className="space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-st-amber font-bold">
-                E-WALLET GATEWAY
-              </p>
-              <h3 className="text-sm font-bold">
-                {withdrawStep === 1 &&
-                  (language === "en"
-                    ? `Connecting to ${withdrawEwallet}...`
-                    : `Menghubungkan ke ${withdrawEwallet}...`)}
-                {withdrawStep === 2 &&
-                  (language === "en" ? "Validating Account..." : "Memvalidasi Nomor...")}
-                {withdrawStep === 3 &&
-                  (language === "en" ? "Sending Balance..." : "Mengirim Saldo...")}
-              </h3>
-            </div>
-            <div className="w-full h-2 bg-st-cream-dark rounded-full overflow-hidden border border-st-dark">
-              <div
-                className="h-full bg-st-amber transition-all duration-300"
-                style={{ width: `${withdrawStep * 33}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== POPUP: DEPOSIT RECEIPT ===== */}
-      {showReceipt && receiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
-            <div className="flex flex-col items-center text-center space-y-2 pt-1">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-amber-light text-st-amber shadow-sm">
-                <CoinEmblem size={28} />
-              </div>
-              <div>
-                <span className="text-[10px] font-mono font-semibold tracking-wider uppercase text-st-primary">
-                  {t.receiptDepositSuccess}
-                </span>
-                <h2 className="text-2xl font-bold font-mono mt-0.5 inline-flex items-center gap-1 justify-center text-st-amber tabular-nums">
-                  <CoinEmblem size={20} /> +{receiptData.totalCoins} RECOIN
-                </h2>
-                <p className="text-[11px] mt-0.5 text-st-text-muted">{t.receiptDepositDesc}</p>
-              </div>
-            </div>
-            <div className="border-t border-dashed border-st-border-muted my-4" />
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptId}</span>
-                <span className="font-mono font-semibold tabular-nums">{receiptData.id}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptTime}</span>
-                <span className="text-[11px]">
-                  {receiptData.createdAt} • {receiptData.formattedTime}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptDepositor}</span>
-                <span className="font-semibold truncate max-w-[140px]">{receiptData.userName}</span>
-              </div>
-              <div className="pt-1 space-y-1">
-                {receiptData.breakdown.map((b) => (
-                  <div key={b.type} className="flex justify-between text-[11px] font-mono bg-st-cream px-2.5 py-1 rounded">
-                    <span>
-                      {b.label} ({b.grams}g)
-                    </span>
-                    <span className="text-st-amber font-bold">+{b.coins} Koin</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between pt-2 border-t border-st-border-muted">
-                <span className="text-st-text-muted">{t.receiptEstRate}</span>
-                <span className="font-mono font-bold text-st-amber tabular-nums">
-                  ≈ Rp{(receiptData.totalCoins * COIN_TO_RUPIAH_RATE).toLocaleString("id-ID")}
-                </span>
-              </div>
-            </div>
-            <div className="pt-5 space-y-2">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowReceipt(false);
-                    setBinGrams({ can: 0, snack: 0, paper: 0 });
-                  }}
-                  className="flex-1 py-2.5 rounded-lg border-2 border-st-border-muted text-xs font-semibold bg-st-cream text-st-text cursor-pointer active:scale-[0.98]"
-                >
-                  {t.btnWeighAgain}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowReceipt(false);
-                    setBinGrams({ can: 0, snack: 0, paper: 0 });
-                    document.getElementById("tukar-koin-section")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="flex-1 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider bg-st-amber text-white cursor-pointer active:scale-[0.98] border-2 border-amber-700"
-                >
-                  {t.btnRedeemCoins}
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowReceipt(false);
-                  router.push("/");
-                }}
-                className="w-full py-2 rounded-lg border-2 border-st-border-muted text-xs font-medium text-st-text-muted cursor-pointer"
-              >
-                {t.btnBackHome}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== POPUP: WITHDRAW RECEIPT ===== */}
-      {showWithdrawReceipt && withdrawReceiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
-            <div className="flex flex-col items-center text-center space-y-2 pt-1">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-pale text-st-primary shadow-sm">
-                <WalletPayoutEmblem size={28} />
-              </div>
-              <div>
-                <span className="text-[10px] font-mono font-semibold tracking-wider uppercase text-st-primary">
-                  {t.receiptWithdrawSuccess}
-                </span>
-                <h2 className="text-2xl font-bold font-mono mt-0.5 text-st-primary tabular-nums">
-                  Rp{withdrawReceiptData.rupiahReceived.toLocaleString("id-ID")}
-                </h2>
-                <p className="text-[11px] mt-0.5 text-st-text-muted">
-                  {t.receiptWithdrawDesc} {withdrawReceiptData.ewalletType}
-                </p>
-              </div>
-            </div>
-            <div className="border-t border-dashed border-st-border-muted my-4" />
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptId}</span>
-                <span className="font-mono font-semibold tabular-nums">{withdrawReceiptData.id}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptTime}</span>
-                <span className="text-[11px]">{withdrawReceiptData.createdAt}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptRecipient}</span>
-                <span className="font-semibold truncate max-w-[140px]">
-                  {withdrawReceiptData.userName}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-st-text-muted">{t.receiptEwallet}</span>
-                {selectedEwalletObj ? (
-                  <div className="bg-white px-2 py-1 rounded border border-gray-200">
-                    <img
-                      src={selectedEwalletObj.logo}
-                      alt={selectedEwalletObj.alt}
-                      className="h-4 w-auto object-contain"
-                    />
-                  </div>
-                ) : (
-                  <span className="font-semibold text-st-amber">{withdrawReceiptData.ewalletType}</span>
-                )}
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptPhone}</span>
-                <span className="font-mono font-semibold tabular-nums">{withdrawReceiptData.phone}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-st-text-muted">{t.receiptCoinsExchanged}</span>
-                <span className="font-mono font-semibold text-st-amber tabular-nums inline-flex items-center gap-1">
-                  - <CoinEmblem size={12} /> {withdrawReceiptData.coinsExchanged.toLocaleString("id-ID")}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-st-border-muted">
-                <span className="text-st-text-muted">{t.receiptStatus}</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold font-mono text-[10px] bg-st-pale text-st-primary">
-                  <span className="w-1.5 h-1.5 rounded-full bg-st-primary"></span>
-                  {t.receiptStatusWithdrawn}
-                </span>
-              </div>
-            </div>
-            <div className="pt-5 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowWithdrawReceipt(false);
-                  setCoinInput("");
-                }}
-                className="w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark cursor-pointer active:scale-[0.98]"
-              >
-                {t.btnDone}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowWithdrawReceipt(false);
-                  router.push("/");
-                }}
-                className="w-full py-2 rounded-lg border-2 border-st-border-muted text-xs font-medium text-st-text-muted cursor-pointer"
-              >
-                {t.btnBackHome}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

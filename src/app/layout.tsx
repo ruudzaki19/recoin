@@ -27,9 +27,9 @@ export default function RootLayout({
         {/* Live Motion Industrial Background */}
         <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
           <div className="absolute inset-0 bg-live-grid" />
-          <div className="absolute -top-16 -left-16 w-72 h-72 rounded-full border-2 border-dashed border-st-primary/15 animate-bg-float" />
-          <div className="absolute top-[38%] -right-20 w-80 h-80 rounded-full border-2 border-st-amber/10 animate-bg-float-rev" />
-          <div className="absolute -bottom-20 left-[15%] w-64 h-64 rounded-full border-2 border-dashed border-st-primary/10 animate-bg-float" />
+          <div className="absolute -top-16 -left-16 w-72 h-72 rounded-full border-[3px] border-dashed border-st-primary/25 animate-bg-float" />
+          <div className="absolute top-[38%] -right-20 w-80 h-80 rounded-full border-[3px] border-st-amber/20 animate-bg-float-rev" />
+          <div className="absolute -bottom-20 left-[15%] w-64 h-64 rounded-full border-[3px] border-dashed border-st-primary/20 animate-bg-float" />
         </div>
 
         <ThemeProvider>
