@@ -230,12 +230,12 @@ export default function KioskPage() {
 
         {/* AUTH REQUIRED */}
         {!isCheckingAuth && !user && (
-          <div className="p-5 rounded-xl border-2 border-st-amber bg-white text-center space-y-3 shadow-[3px_3px_0px_0px_#14402c]">
-            <div className="w-11 h-11 rounded-xl mx-auto flex items-center justify-center text-xl bg-amber-100 text-st-amber">🔒</div>
+          <div className="p-5 rounded-xl border-2 border-st-amber bg-st-card text-center space-y-3 st-shadow">
+            <div className="w-11 h-11 rounded-xl mx-auto flex items-center justify-center text-xl bg-st-amber-light text-st-amber">🔒</div>
             <h2 className="text-base font-bold">{language === "en" ? "Authentication Required" : "Akses Memerlukan Akun"}</h2>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <Link href="/login" className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark shadow-sm">{t.navLogin}</Link>
-              <Link href="/register" className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider border-2 border-gray-200 text-st-text">{t.navRegister}</Link>
+              <Link href="/login" className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark shadow-sm active:scale-95">{t.navLogin}</Link>
+              <Link href="/register" className="px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-wider border-2 border-st-border-muted text-st-text active:scale-95">{t.navRegister}</Link>
             </div>
           </div>
         )}
@@ -243,7 +243,7 @@ export default function KioskPage() {
         {/* ===== MINI-GAME: VENDING MACHINE SIMULATOR ===== */}
         <div
           id="timbang-section"
-          className={`rounded-xl border-2 border-st-dark bg-white shadow-[3px_3px_0px_0px_#14402c] overflow-hidden transition ${
+          className={`rounded-xl border-2 border-st-dark bg-st-card st-shadow overflow-hidden transition ${
             !user ? "opacity-50 pointer-events-none select-none" : ""
           }`}
         >
@@ -273,7 +273,7 @@ export default function KioskPage() {
                     className={`p-2.5 rounded-lg border-2 text-center text-xs font-bold transition cursor-pointer flex flex-col items-center gap-1 active:scale-[0.97] ${
                       isSelected
                         ? "bg-st-pale border-st-primary text-st-primary shadow-sm"
-                        : "bg-st-cream border-gray-200 text-st-text-muted hover:border-st-light"
+                        : "bg-st-cream border-st-border-muted text-st-text-muted hover:border-st-light"
                     }`}
                   >
                     <span className="text-xl">{ITEM_LABELS[type]}</span>
@@ -316,7 +316,7 @@ export default function KioskPage() {
                   key={item.id}
                   type="button"
                   onClick={() => !item.dropping && dropItem(item.id)}
-                  className={`vending-item absolute bottom-4 w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 border-st-dark bg-white flex flex-col items-center justify-center shadow-md text-lg cursor-pointer ${
+                  className={`vending-item absolute bottom-4 w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 border-st-dark bg-st-card flex flex-col items-center justify-center shadow-md text-lg cursor-pointer ${
                     item.dropping ? "dropping pointer-events-none" : "animate-scale-up hover:shadow-lg"
                   }`}
                   style={{ left: `${item.x}%` }}
@@ -334,7 +334,7 @@ export default function KioskPage() {
             <div className="flex items-center justify-between gap-4">
               {/* Scale visualization */}
               <div className="flex items-center gap-3">
-                <div className={`w-14 h-14 rounded-xl border-2 border-st-dark bg-white flex items-center justify-center shadow-sm scale-plate ${collectedGrams > 0 ? "weighing" : ""}`}>
+                <div className={`w-14 h-14 rounded-xl border-2 border-st-dark bg-st-card flex items-center justify-center shadow-sm scale-plate ${collectedGrams > 0 ? "weighing" : ""}`}>
                   <ScaleEmblem size={28} className="text-st-primary" />
                 </div>
                 <div>
@@ -384,7 +384,7 @@ export default function KioskPage() {
         {/* SECTION 2: TUKAR KOIN */}
         <div
           id="tukar-koin-section"
-          className={`rounded-xl border-2 border-st-amber bg-white shadow-[3px_3px_0px_0px_#14402c] overflow-hidden transition scroll-mt-20 ${
+          className={`rounded-xl border-2 border-st-amber bg-st-card st-shadow overflow-hidden transition scroll-mt-20 ${
             !user ? "opacity-50 pointer-events-none select-none" : ""
           }`}
         >
@@ -397,7 +397,7 @@ export default function KioskPage() {
 
           <div className="p-5 space-y-4">
             {withdrawError && (
-              <div className="p-3 rounded-lg border-2 border-red-300 text-xs text-center font-semibold bg-red-50 text-red-700">
+              <div className="p-3 rounded-lg border-2 border-red-300 text-xs text-center font-semibold bg-red-500/10 text-red-600">
                 ⚠️ {withdrawError}
               </div>
             )}
@@ -417,7 +417,7 @@ export default function KioskPage() {
                       disabled={!user}
                       value={coinInput}
                       onChange={handleCoinChange}
-                      className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 font-mono outline-none focus:border-st-amber bg-st-cream text-st-text tabular-nums"
+                      className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted font-mono outline-none focus:border-st-amber bg-st-cream text-st-text tabular-nums"
                       style={{ fontSize: "16px" }}
                     />
                     <span className="absolute right-3 text-xs font-mono font-bold pointer-events-none inline-flex items-center gap-1 text-st-amber">
@@ -429,7 +429,7 @@ export default function KioskPage() {
                   <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
                     {t.stepWithdrawEstRupiah}
                   </label>
-                  <div className="px-4 py-3 rounded-lg border-2 border-gray-200 font-mono font-bold flex items-center justify-between bg-st-cream text-st-primary tabular-nums" style={{ fontSize: "16px" }}>
+                  <div className="px-4 py-3 rounded-lg border-2 border-st-border-muted font-mono font-bold flex items-center justify-between bg-st-cream text-st-primary tabular-nums" style={{ fontSize: "16px" }}>
                     <span>Rp{rupiahEstimated.toLocaleString("id-ID")}</span>
                     <span className="text-[10px] font-normal text-st-text-muted">{t.stepWithdrawRateNote}</span>
                   </div>
@@ -445,7 +445,7 @@ export default function KioskPage() {
                     disabled={!user}
                     value={withdrawEwallet}
                     onChange={(e) => setWithdrawEwallet(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 text-sm outline-none cursor-pointer focus:border-st-amber bg-st-cream text-st-text"
+                    className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted text-sm outline-none cursor-pointer focus:border-st-amber bg-st-cream text-st-text"
                     style={{ fontSize: "16px" }}
                   >
                     <option value="GoPay">GoPay</option>
@@ -464,7 +464,7 @@ export default function KioskPage() {
                     placeholder="08xxxxxxxxxx"
                     value={withdrawPhone}
                     onChange={(e) => setWithdrawPhone(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 text-sm font-mono outline-none focus:border-st-amber bg-st-cream text-st-text"
+                    className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted text-sm font-mono outline-none focus:border-st-amber bg-st-cream text-st-text"
                     style={{ fontSize: "16px" }}
                   />
                 </div>
@@ -490,7 +490,7 @@ export default function KioskPage() {
         <div className="text-center pt-1">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-gray-200 text-xs font-mono bg-white text-st-text-muted hover:border-st-dark transition shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-st-border-muted text-xs font-mono bg-st-card text-st-text-muted hover:border-st-dark transition shadow-sm active:scale-95"
           >
             <span>←</span>
             <span>{t.btnBackHome}</span>
@@ -500,10 +500,10 @@ export default function KioskPage() {
 
       {/* POPUP: DEPOSIT RECEIPT */}
       {showReceipt && receiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 shadow-xl bg-white text-st-text my-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto animate-page-fade">
+          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
             <div className="flex flex-col items-center text-center space-y-2 pt-1">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-amber-100 text-st-amber shadow-sm">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-amber-light text-st-amber shadow-sm">
                 <CoinEmblem size={28} />
               </div>
               <div>
@@ -514,24 +514,24 @@ export default function KioskPage() {
                 <p className="text-[11px] mt-0.5 text-st-text-muted">{t.receiptDepositDesc}</p>
               </div>
             </div>
-            <div className="border-t border-dashed border-gray-300 my-4" />
+            <div className="border-t border-dashed border-st-border-muted my-4" />
             <div className="space-y-2 text-xs">
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptId}</span><span className="font-mono font-semibold tabular-nums">{receiptData.id}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptTime}</span><span className="text-[11px]">{receiptData.createdAt} • {receiptData.formattedTime}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptDepositor}</span><span className="font-semibold truncate max-w-[140px]">{receiptData.userName}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptTrashType}</span><span className="font-medium">{receiptData.trashType}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptWeight}</span><span className="font-mono font-semibold text-st-primary tabular-nums">{receiptData.weightGram} g</span></div>
-              <div className="flex justify-between pt-2 border-t border-gray-200">
+              <div className="flex justify-between pt-2 border-t border-st-border-muted">
                 <span className="text-st-text-muted">{t.receiptEstRate}</span>
                 <span className="font-mono font-bold text-st-amber tabular-nums">≈ Rp{(receiptData.earnedCoins * COIN_TO_RUPIAH_RATE).toLocaleString("id-ID")}</span>
               </div>
             </div>
             <div className="pt-5 space-y-2">
               <div className="flex gap-2">
-                <button type="button" onClick={() => { setShowReceipt(false); setCollectedGrams(0); setItems([]); }} className="flex-1 py-2.5 rounded-lg border-2 border-gray-200 text-xs font-semibold bg-st-cream text-st-text cursor-pointer active:scale-[0.98]">{t.btnWeighAgain}</button>
+                <button type="button" onClick={() => { setShowReceipt(false); setCollectedGrams(0); setItems([]); }} className="flex-1 py-2.5 rounded-lg border-2 border-st-border-muted text-xs font-semibold bg-st-cream text-st-text cursor-pointer active:scale-[0.98]">{t.btnWeighAgain}</button>
                 <button type="button" onClick={() => { setShowReceipt(false); document.getElementById("tukar-koin-section")?.scrollIntoView({ behavior: "smooth" }); }} className="flex-1 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider bg-st-amber text-white cursor-pointer active:scale-[0.98] border-2 border-amber-700">{t.btnRedeemCoins}</button>
               </div>
-              <button type="button" onClick={() => { setShowReceipt(false); router.push("/"); }} className="w-full py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-st-text-muted cursor-pointer">{t.btnBackHome}</button>
+              <button type="button" onClick={() => { setShowReceipt(false); router.push("/"); }} className="w-full py-2 rounded-lg border-2 border-st-border-muted text-xs font-medium text-st-text-muted cursor-pointer">{t.btnBackHome}</button>
             </div>
           </div>
         </div>
@@ -539,8 +539,8 @@ export default function KioskPage() {
 
       {/* POPUP: WITHDRAW RECEIPT */}
       {showWithdrawReceipt && withdrawReceiptData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 shadow-xl bg-white text-st-text my-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 bg-black/70 backdrop-blur-sm overflow-y-auto animate-page-fade">
+          <div className="w-full max-w-sm rounded-xl border-2 border-st-dark p-5 st-shadow bg-st-card text-st-text my-auto animate-scale-up">
             <div className="flex flex-col items-center text-center space-y-2 pt-1">
               <div className="w-14 h-14 rounded-full flex items-center justify-center bg-st-pale text-st-primary shadow-sm">
                 <WalletPayoutEmblem size={28} />
@@ -553,7 +553,7 @@ export default function KioskPage() {
                 <p className="text-[11px] mt-0.5 text-st-text-muted">{t.receiptWithdrawDesc} {withdrawReceiptData.ewalletType}</p>
               </div>
             </div>
-            <div className="border-t border-dashed border-gray-300 my-4" />
+            <div className="border-t border-dashed border-st-border-muted my-4" />
             <div className="space-y-2 text-xs">
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptId}</span><span className="font-mono font-semibold tabular-nums">{withdrawReceiptData.id}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptTime}</span><span className="text-[11px]">{withdrawReceiptData.createdAt}</span></div>
@@ -561,7 +561,7 @@ export default function KioskPage() {
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptEwallet}</span><span className="font-semibold text-st-amber">{withdrawReceiptData.ewalletType}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptPhone}</span><span className="font-mono font-semibold tabular-nums">{withdrawReceiptData.phone}</span></div>
               <div className="flex justify-between"><span className="text-st-text-muted">{t.receiptCoinsExchanged}</span><span className="font-mono font-semibold text-st-amber tabular-nums inline-flex items-center gap-1">- <CoinEmblem size={12} /> {withdrawReceiptData.coinsExchanged.toLocaleString("id-ID")}</span></div>
-              <div className="flex justify-between pt-2 border-t border-gray-200">
+              <div className="flex justify-between pt-2 border-t border-st-border-muted">
                 <span className="text-st-text-muted">{t.receiptStatus}</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold font-mono text-[10px] bg-st-pale text-st-primary">
                   <span className="w-1.5 h-1.5 rounded-full bg-st-primary"></span>
@@ -571,7 +571,7 @@ export default function KioskPage() {
             </div>
             <div className="pt-5 space-y-2">
               <button type="button" onClick={() => { setShowWithdrawReceipt(false); setCoinInput("100"); }} className="w-full py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark cursor-pointer active:scale-[0.98]">{t.btnDone}</button>
-              <button type="button" onClick={() => { setShowWithdrawReceipt(false); router.push("/"); }} className="w-full py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-st-text-muted cursor-pointer">{t.btnBackHome}</button>
+              <button type="button" onClick={() => { setShowWithdrawReceipt(false); router.push("/"); }} className="w-full py-2 rounded-lg border-2 border-st-border-muted text-xs font-medium text-st-text-muted cursor-pointer">{t.btnBackHome}</button>
             </div>
           </div>
         </div>

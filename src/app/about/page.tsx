@@ -13,7 +13,7 @@ export default function AboutPage() {
           <h1 className="text-3xl md:text-4xl font-extrabold">RECOIN Ecosystem</h1>
         </div>
 
-        <div className="p-6 rounded-xl border-2 border-st-dark bg-white shadow-[3px_3px_0px_0px_#14402c] space-y-5">
+        <div className="p-6 rounded-xl border-2 border-st-dark bg-st-card st-shadow space-y-5">
           <div className="space-y-2">
             <h2 className="text-lg font-bold">Misi Sirkular Kami</h2>
             <p className="text-sm leading-relaxed text-st-text-muted">
@@ -21,13 +21,13 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border-2 border-gray-200 bg-st-cream">
+          <div className="p-4 rounded-lg border-2 border-st-border-muted bg-st-cream">
             <h3 className="text-sm font-bold mb-2">⚡ Fitur Utama Sistem:</h3>
             <ul className="text-xs space-y-1.5 list-disc list-inside text-st-text-muted">
               <li>Mini-game simulator vending machine interaktif</li>
               <li>Penyaluran saldo otomatis ke akun e-wallet terhubung</li>
               <li>Struk digital instan ala aplikasi fintech modern</li>
-              <li>Dukungan multi-bahasa (ID / EN)</li>
+              <li>Dukungan multi-bahasa (ID / EN) & mode gelap/terang</li>
             </ul>
           </div>
         </div>

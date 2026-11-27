@@ -11,20 +11,13 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("recoin_theme") as ThemeMode;
-    const initial = saved === "light" || saved === "dark" ? saved : "dark";
-    setThemeState(initial);
-    applyTheme(initial);
-  }, []);
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   const applyTheme = (mode: ThemeMode) => {
     const root = document.documentElement;
@@ -37,6 +30,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove("dark");
     }
   };
+
+  useEffect(() => {
+    const saved = localStorage.getItem("recoin_theme") as ThemeMode;
+    const initial = saved === "dark" || saved === "light" ? saved : "light";
+    setThemeState(initial);
+    applyTheme(initial);
+  }, []);
 
   const setTheme = (mode: ThemeMode) => {
     setThemeState(mode);

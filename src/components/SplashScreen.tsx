@@ -4,53 +4,48 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 
 export default function SplashScreen() {
-  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
-    const hasSeen = sessionStorage.getItem("recoin_splash_shown");
-    if (!hasSeen) {
-      setMounted(true);
-      const timer = setTimeout(() => {
-        setFadeOut(true);
-        sessionStorage.setItem("recoin_splash_shown", "true");
-        setTimeout(() => {
-          setMounted(false);
-        }, 500);
-      }, 1600);
+    const timer = setTimeout(() => {
+      setFadeOut(true);
+      const hideTimer = setTimeout(() => {
+        setVisible(false);
+      }, 450);
+      return () => clearTimeout(hideTimer);
+    }, 1250);
 
-      return () => clearTimeout(timer);
-    }
+    return () => clearTimeout(timer);
   }, []);
 
-  if (!mounted) return null;
+  if (!visible) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-st-dark transition-all duration-500 ease-in-out ${
-        fadeOut ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 pointer-events-auto"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-st-cream px-6 transition-all duration-500 ease-out ${
+        fadeOut ? "opacity-0 scale-[1.02] pointer-events-none" : "opacity-100 scale-100 pointer-events-auto"
       }`}
     >
-      <div className="relative flex flex-col items-center justify-center">
-        <div className="absolute w-80 h-80 bg-st-light/20 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
-        <div className="relative z-10 w-80 sm:w-96 md:w-[420px] flex items-center justify-center">
+      <div className="w-full max-w-sm rounded-xl border-2 border-st-dark bg-st-card p-8 st-shadow-lg flex flex-col items-center text-center">
+        <div className="w-56 sm:w-64 flex items-center justify-center mb-3 bg-st-primary rounded-lg p-4 border-2 border-st-dark">
           <Image
             src="/logo-recoin.png"
             alt="RECOIN Logo"
-            width={600}
-            height={200}
+            width={480}
+            height={160}
             priority
-            className="w-full h-auto object-contain drop-shadow-[0_10px_25px_rgba(0,0,0,0.5)]"
+            className="w-full h-auto object-contain"
           />
         </div>
-      </div>
 
-      <p className="text-st-light font-sora text-xs sm:text-sm uppercase tracking-[0.4em] mt-2 animate-pulse text-center font-semibold">
-        Recycle Waste • Earn Coin
-      </p>
+        <p className="text-st-primary font-mono text-[11px] uppercase tracking-[0.25em] font-bold mt-2">
+          Recycle Waste • Earn Coin
+        </p>
 
-      <div className="w-56 sm:w-64 h-1.5 bg-st-dark rounded-full mt-8 overflow-hidden border border-st-primary/40 shadow-inner">
-        <div className="w-full h-full bg-gradient-to-r from-st-primary via-st-amber to-st-primary animate-[shimmer_1.5s_infinite]"></div>
+        <div className="w-full h-2.5 bg-st-cream-dark rounded-md mt-6 overflow-hidden border-2 border-st-dark">
+          <div className="h-full bg-st-primary animate-splash-progress"></div>
+        </div>
       </div>
     </div>
   );

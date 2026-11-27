@@ -69,8 +69,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl border-2 border-st-dark p-6 shadow-[3px_3px_0px_0px_#14402c] relative bg-white text-st-text">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-page-fade">
+      <div className="w-full max-w-md rounded-xl border-2 border-st-dark p-6 st-shadow relative bg-st-card text-st-text animate-scale-up">
         <button
           type="button"
           onClick={onClose}

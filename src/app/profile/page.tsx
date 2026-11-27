@@ -99,19 +99,19 @@ export default function ProfilePage() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-4 rounded-xl border-2 border-st-dark bg-white text-center shadow-[2px_2px_0px_0px_#14402c]">
+          <div className="p-4 rounded-xl border-2 border-st-dark bg-st-card text-center st-shadow-sm">
             <span className="text-xs block mb-1 text-st-text-muted">{t.walletCoinsLabel}</span>
             <span className="text-xl font-bold font-mono inline-flex items-center gap-1 text-st-amber tabular-nums">
               <CoinEmblem size={16} /> {(user.coinBalance || 0).toLocaleString("id-ID")}
             </span>
           </div>
-          <div className="p-4 rounded-xl border-2 border-st-dark bg-white text-center shadow-[2px_2px_0px_0px_#14402c]">
+          <div className="p-4 rounded-xl border-2 border-st-dark bg-st-card text-center st-shadow-sm">
             <span className="text-xs block mb-1 text-st-text-muted">{t.walletGramsLabel}</span>
             <span className="text-xl font-bold font-mono inline-flex items-center gap-1 text-st-primary tabular-nums">
               <ScaleEmblem size={16} /> {((user.totalGrams || 0) / 1000).toFixed(2)} Kg
             </span>
           </div>
-          <div className="p-4 rounded-xl border-2 border-st-dark bg-white text-center shadow-[2px_2px_0px_0px_#14402c]">
+          <div className="p-4 rounded-xl border-2 border-st-dark bg-st-card text-center st-shadow-sm">
             <span className="text-xs block mb-1 text-st-text-muted">{t.walletWithdrawnLabel}</span>
             <span className="text-xl font-bold font-mono inline-flex items-center gap-1 text-st-primary tabular-nums">
               <WalletPayoutEmblem size={16} /> Rp{(user.totalRupiahWithdrawn || 0).toLocaleString("id-ID")}
@@ -120,8 +120,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Language */}
-        <div className="p-5 rounded-xl border-2 border-st-dark bg-white shadow-[2px_2px_0px_0px_#14402c]">
-          <div className="flex items-center justify-between border-b border-gray-200 pb-3 mb-3">
+        <div className="p-5 rounded-xl border-2 border-st-dark bg-st-card st-shadow-sm">
+          <div className="flex items-center justify-between border-b border-st-border-muted pb-3 mb-3">
             <h2 className="text-sm font-bold">{language === "en" ? "Language" : "Bahasa"}</h2>
             <span className="text-lg">🌐</span>
           </div>
@@ -129,7 +129,7 @@ export default function ProfilePage() {
             {(["id", "en"] as const).map((lang) => (
               <button key={lang} type="button" onClick={() => setLanguage(lang)}
                 className={`p-3 rounded-lg border-2 text-left font-semibold text-xs transition cursor-pointer flex items-center justify-between active:scale-[0.98] ${
-                  language === lang ? "bg-st-pale border-st-primary text-st-primary" : "bg-st-cream border-gray-200 text-st-text-muted"
+                  language === lang ? "bg-st-pale border-st-primary text-st-primary" : "bg-st-cream border-st-border-muted text-st-text-muted"
                 }`}>
                 <div className="flex items-center gap-2">
                   <span>{lang === "id" ? "🇮🇩" : "🇬🇧"}</span>
@@ -142,8 +142,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Profile Form */}
-        <div className="border-2 border-st-dark rounded-xl p-5 sm:p-7 bg-white shadow-[3px_3px_0px_0px_#14402c] space-y-5">
-          <div className="flex flex-col sm:flex-row items-center gap-4 border-b border-gray-200 pb-5">
+        <div className="border-2 border-st-dark rounded-xl p-5 sm:p-7 bg-st-card st-shadow space-y-5">
+          <div className="flex flex-col sm:flex-row items-center gap-4 border-b border-st-border-muted pb-5">
             <div className="w-16 h-16 rounded-xl overflow-hidden border-2 border-st-primary flex items-center justify-center text-xl font-bold bg-st-pale text-st-primary shrink-0">
               {avatarUrl ? (
                 <Image src={avatarUrl} alt={fullName} width={64} height={64} className="w-full h-full object-cover" unoptimized />
@@ -195,18 +195,18 @@ export default function ProfilePage() {
             <div>
               <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">{language === "en" ? "Full Name" : "Nama Lengkap"}</label>
               <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition focus:border-st-primary" />
+                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition focus:border-st-primary" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">{language === "en" ? "Phone" : "Nomor HP"}</label>
                 <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text font-mono transition focus:border-st-primary" />
+                  className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text font-mono transition focus:border-st-primary" />
               </div>
               <div>
                 <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">E-Wallet</label>
                 <select value={ewallet} onChange={(e) => setEwallet(e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 text-sm outline-none cursor-pointer bg-st-cream text-st-text focus:border-st-primary">
+                  className="w-full px-4 py-3 rounded-lg border-2 border-st-border-muted text-sm outline-none cursor-pointer bg-st-cream text-st-text focus:border-st-primary">
                   <option value="GoPay">GoPay</option>
                   <option value="DANA">DANA</option>
                   <option value="OVO">OVO</option>
@@ -216,7 +216,7 @@ export default function ProfilePage() {
             <div>
               <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">Email (Read-Only)</label>
               <input type="email" disabled value={user.email}
-                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 opacity-60 cursor-not-allowed font-mono bg-st-cream-dark text-st-text-muted" />
+                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted opacity-60 cursor-not-allowed font-mono bg-st-cream-dark text-st-text-muted" />
             </div>
             <button type="submit"
               className="w-full mt-2 py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white bg-st-primary border-2 border-st-dark transition shadow-sm cursor-pointer active:scale-[0.98]">
@@ -226,7 +226,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="text-center pt-1">
-          <Link href="/" className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-gray-200 text-xs font-mono bg-white text-st-text-muted hover:border-st-dark transition shadow-sm">
+          <Link href="/" className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-st-border-muted text-xs font-mono bg-st-card text-st-text-muted hover:border-st-dark transition shadow-sm active:scale-95">
             <span>←</span>
             <span>{t.btnBackHome}</span>
           </Link>

@@ -6,11 +6,13 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { getActiveUser, logoutUser, UserAccount } from "@/lib/storage";
 import { useLanguage } from "@/lib/language";
+import { useTheme } from "@/lib/theme";
 import { CoinEmblem } from "@/components/Emblems";
 
 export default function Navbar() {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const [user, setUser] = useState<UserAccount | null>(null);
   const [profileDropdown, setProfileDropdown] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -48,12 +50,12 @@ export default function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-50 w-full border-b-2 bg-st-primary"
-      style={{ borderColor: "#14402c" }}
+      className="sticky top-0 z-50 w-full border-b-2 border-st-dark"
+      style={{ backgroundColor: "var(--st-navbar)" }}
     >
       <div className="w-full px-3 sm:px-6 h-16 flex items-center justify-between">
         {/* LOGO */}
-        <Link href="/" className="flex items-center group shrink-0">
+        <Link href="/" className="flex items-center group shrink-0 active:opacity-75">
           <div className="relative h-10 sm:h-14 w-28 sm:w-48 flex items-center justify-start overflow-visible">
             <Image
               src="/logo-recoin.png"
@@ -74,10 +76,10 @@ export default function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm font-semibold transition-colors duration-200 pb-0.5 ${
+                className={`text-sm font-semibold transition-all duration-200 pb-0.5 active:opacity-60 active:scale-95 ${
                   isActive
                     ? "text-white border-b-2 border-white"
-                    : "text-white/70 hover:text-white"
+                    : "text-white/75 hover:text-white"
                 }`}
               >
                 {item.name}
@@ -87,12 +89,23 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop Actions */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-sm bg-white/10 border border-white/25 text-white hover:bg-white/20 active:scale-90 active:opacity-75 cursor-pointer"
+            title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+            aria-label="Toggle Dark/Light Mode"
+          >
+            {theme === "dark" ? "☀️" : "🌙"}
+          </button>
+
           {user ? (
             <div className="relative">
               <button
                 onClick={() => setProfileDropdown(!profileDropdown)}
-                className="flex items-center gap-2.5 p-1.5 pl-3 rounded-xl bg-white/10 border border-white/20 transition hover:bg-white/15 cursor-pointer"
+                className="flex items-center gap-2.5 p-1.5 pl-3 rounded-xl bg-white/10 border border-white/20 transition hover:bg-white/15 active:scale-[0.97] cursor-pointer"
               >
                 <div className="text-right">
                   <div className="text-xs font-semibold text-white max-w-[120px] truncate">
@@ -113,8 +126,8 @@ export default function Navbar() {
               </button>
 
               {profileDropdown && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border-2 border-st-dark p-4 shadow-lg z-50 bg-white">
-                  <div className="border-b pb-3 mb-3 border-gray-200">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border-2 border-st-dark p-4 st-shadow z-50 bg-st-card text-st-text animate-scale-up">
+                  <div className="border-b pb-3 mb-3 border-st-border-muted">
                     <span className="text-[10px] font-mono uppercase tracking-wider block text-st-primary font-semibold">
                       {t.navWalletTitle}
                     </span>
@@ -131,7 +144,7 @@ export default function Navbar() {
                     <Link
                       href="/kiosk#tukar-koin-section"
                       onClick={() => setProfileDropdown(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100 transition"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-st-amber-light border-st-amber/40 text-st-amber hover:opacity-90 active:scale-[0.98]"
                     >
                       <span>💸</span>
                       <span>{t.navWithdrawAction}</span>
@@ -139,7 +152,7 @@ export default function Navbar() {
                     <Link
                       href="/profile"
                       onClick={() => setProfileDropdown(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100 transition"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium bg-st-cream border-st-border-muted text-st-text hover:border-st-primary active:scale-[0.98]"
                     >
                       <span>⚙️</span>
                       <span>{t.navManageProfile}</span>
@@ -148,7 +161,7 @@ export default function Navbar() {
 
                   <button
                     onClick={handleLogout}
-                    className="w-full py-2 rounded-lg border-2 border-red-200 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 transition cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-2 rounded-lg border-2 border-red-300 text-xs font-semibold text-red-600 bg-red-500/10 hover:bg-red-500/20 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                   >
                     <span>{t.navLogout}</span>
                     <span>⏻</span>
@@ -160,13 +173,13 @@ export default function Navbar() {
             <div className="flex items-center gap-2.5">
               <Link
                 href="/login"
-                className="text-xs font-medium text-white/80 hover:text-white transition"
+                className="text-xs font-medium text-white/85 hover:text-white active:opacity-60 px-2 py-1.5"
               >
                 {t.navLogin}
               </Link>
               <Link
                 href="/register"
-                className="px-4 py-2 text-xs font-bold tracking-wide rounded-lg bg-white text-st-primary hover:bg-st-pale transition shadow-sm"
+                className="px-4 py-2 text-xs font-bold tracking-wide rounded-lg bg-st-card text-st-primary border border-st-dark hover:opacity-90 active:scale-95 shadow-sm"
               >
                 {t.navRegister}
               </Link>
@@ -174,8 +187,16 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile Actions */}
         <div className="md:hidden flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-10 h-10 rounded-lg flex items-center justify-center text-base bg-white/10 border border-white/25 text-white active:scale-90 active:opacity-75 cursor-pointer"
+            aria-label="Toggle Dark/Light Mode"
+          >
+            {theme === "dark" ? "☀️" : "🌙"}
+          </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -189,7 +210,7 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-st-dark px-5 py-5 space-y-3 bg-white shadow-xl">
+        <div className="md:hidden border-t-2 border-st-dark px-5 py-5 space-y-3 bg-st-card text-st-text shadow-xl animate-page-fade">
           {user && (
             <div className="p-3 rounded-xl bg-st-pale border border-st-light/40 flex items-center justify-between mb-2">
               <div>
@@ -203,7 +224,7 @@ export default function Navbar() {
               </div>
               <Link
                 href="/profile"
-                className="px-3 py-1.5 rounded-lg border-2 border-st-primary text-xs font-semibold text-st-primary"
+                className="px-3 py-1.5 rounded-lg border-2 border-st-primary text-xs font-semibold text-st-primary active:scale-95"
               >
                 Profil
               </Link>
@@ -217,7 +238,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2.5 rounded-lg text-sm font-semibold transition flex items-center justify-between ${
+                  className={`px-3 py-2.5 rounded-lg text-sm font-semibold transition flex items-center justify-between active:opacity-70 active:scale-[0.98] ${
                     isActive ? "bg-st-pale text-st-primary" : "text-st-text hover:bg-st-cream-dark"
                   }`}
                 >
@@ -228,20 +249,20 @@ export default function Navbar() {
             })}
           </nav>
 
-          <div className="h-px bg-gray-200" />
+          <div className="h-px bg-st-border-muted" />
 
           {user ? (
             <div className="space-y-2 pt-1">
               <Link
                 href="/kiosk#tukar-koin-section"
-                className="block text-center py-3 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm bg-st-amber text-white"
+                className="block text-center py-3 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm bg-st-amber text-white active:scale-[0.98]"
               >
                 {t.navWithdrawAction}
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full py-2.5 text-xs font-semibold rounded-lg border-2 border-red-200 text-red-700 bg-red-50 cursor-pointer"
+                className="w-full py-2.5 text-xs font-semibold rounded-lg border-2 border-red-300 text-red-600 bg-red-500/10 cursor-pointer active:scale-[0.98]"
               >
                 {t.navLogout}
               </button>
@@ -250,13 +271,13 @@ export default function Navbar() {
             <div className="flex gap-2.5 pt-1">
               <Link
                 href="/login"
-                className="flex-1 text-center py-2.5 text-xs font-semibold rounded-lg border-2 border-gray-200 text-st-text"
+                className="flex-1 text-center py-2.5 text-xs font-semibold rounded-lg border-2 border-st-border-muted text-st-text active:scale-95"
               >
                 {t.navLogin}
               </Link>
               <Link
                 href="/register"
-                className="flex-1 text-center py-2.5 text-xs font-bold rounded-lg bg-st-primary text-white"
+                className="flex-1 text-center py-2.5 text-xs font-bold rounded-lg bg-st-primary text-white active:scale-95"
               >
                 {t.navRegister}
               </Link>

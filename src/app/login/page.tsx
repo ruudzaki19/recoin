@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-st-cream text-st-text">
-      <div className="w-full max-w-md border-2 border-st-dark rounded-xl p-7 bg-white shadow-[4px_4px_0px_0px_#14402c]">
+      <div className="w-full max-w-md border-2 border-st-dark rounded-xl p-7 bg-st-card st-shadow-lg">
         <div className="text-center mb-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-mono uppercase tracking-wider mb-3 border-2 border-st-primary bg-st-pale text-st-primary font-semibold">
             PORTAL PENGGUNA
@@ -42,7 +42,7 @@ export default function LoginPage() {
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 bg-red-50 text-red-700 text-xs text-center font-medium">
+          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 bg-red-500/10 text-red-600 text-xs text-center font-medium">
             ⚠️ {errorMsg}
           </div>
         )}
@@ -51,14 +51,14 @@ export default function LoginPage() {
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-st-text-muted">Email Terdaftar</label>
             <input type="email" required autoComplete="off" placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition focus:border-st-primary" />
+              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition focus:border-st-primary" />
           </div>
 
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-st-text-muted">Kata Sandi</label>
             <div className="relative flex items-center">
               <input type={showPassword ? "text" : "password"} required autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition pr-11 focus:border-st-primary" />
+                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition pr-11 focus:border-st-primary" />
               <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 p-1 text-st-text-muted cursor-pointer" title={showPassword ? "Sembunyikan" : "Lihat"}>
                 {showPassword ? "🙈" : "👁️"}
               </button>
@@ -71,7 +71,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 pt-3 border-t border-gray-200 text-center text-xs text-st-text-muted">
+        <div className="mt-5 pt-3 border-t border-st-border-muted text-center text-xs text-st-text-muted">
           Belum punya akun?{" "}
           <Link href="/register" className="text-st-amber font-bold hover:underline">
             Daftar sekarang

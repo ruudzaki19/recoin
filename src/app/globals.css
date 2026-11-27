@@ -1,22 +1,106 @@
 @import "tailwindcss";
 
-@theme {
-  --color-st-cream: #f6f1e4;
-  --color-st-cream-dark: #ece4cf;
-  --color-st-white: #ffffff;
-  --color-st-primary: #1f6f4a;
-  --color-st-dark: #14402c;
-  --color-st-light: #7fb58f;
-  --color-st-pale: #dcebd9;
-  --color-st-text: #17261e;
-  --color-st-text-muted: #5d6f64;
-  --color-st-amber: #d97706;
-  --color-st-amber-light: #fef3c7;
+:root {
+  --st-bg: #f6f1e4;
+  --st-bg-alt: #ece4cf;
+  --st-card: #ffffff;
+  --st-primary: #1f6f4a;
+  --st-dark: #14402c;
+  --st-light: #7fb58f;
+  --st-pale: #dcebd9;
+  --st-text: #17261e;
+  --st-text-muted: #5d6f64;
+  --st-amber: #d97706;
+  --st-amber-light: #fef3c7;
+  --st-border-muted: #e5e7eb;
+  --st-shadow: #14402c;
+  --st-navbar: #1f6f4a;
+  --st-footer: #14402c;
+}
+
+html.dark {
+  --st-bg: #0f1a14;
+  --st-bg-alt: #16261d;
+  --st-card: #192b21;
+  --st-primary: #2a8c5e;
+  --st-dark: #2f7a56;
+  --st-light: #8ac49b;
+  --st-pale: #1e3a2b;
+  --st-text: #f3efe4;
+  --st-text-muted: #9eb5a6;
+  --st-amber: #f59e0b;
+  --st-amber-light: #3b2808;
+  --st-border-muted: #284234;
+  --st-shadow: #060b08;
+  --st-navbar: #13291e;
+  --st-footer: #0b140f;
+}
+
+@theme inline {
+  --color-st-cream: var(--st-bg);
+  --color-st-cream-dark: var(--st-bg-alt);
+  --color-st-white: var(--st-card);
+  --color-st-card: var(--st-card);
+  --color-st-primary: var(--st-primary);
+  --color-st-dark: var(--st-dark);
+  --color-st-light: var(--st-light);
+  --color-st-pale: var(--st-pale);
+  --color-st-text: var(--st-text);
+  --color-st-text-muted: var(--st-text-muted);
+  --color-st-amber: var(--st-amber);
+  --color-st-amber-light: var(--st-amber-light);
+  --color-st-border-muted: var(--st-border-muted);
 }
 
 body {
-  background-color: #f6f1e4;
-  color: #17261e;
+  background-color: var(--st-bg);
+  color: var(--st-text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Smooth fade transition for page changes */
+@keyframes pageFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-fade {
+  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth button & link transitions */
+button,
+a {
+  transition: opacity 0.2s ease, transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Industrial hard shadow helper */
+.st-shadow {
+  box-shadow: 3px 3px 0px 0px var(--st-shadow);
+}
+
+.st-shadow-lg {
+  box-shadow: 4px 4px 0px 0px var(--st-shadow);
+}
+
+.st-shadow-sm {
+  box-shadow: 2px 2px 0px 0px var(--st-shadow);
+}
+
+/* Splash bar animation */
+@keyframes splashProgress {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.animate-splash-progress {
+  animation: splashProgress 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Vending Machine Mini-Game */
@@ -34,7 +118,7 @@ body {
 
 .vending-item:hover {
   transform: scale(1.08);
-  box-shadow: 0 4px 16px rgba(31, 111, 74, 0.2);
+  box-shadow: 0 4px 16px rgba(31, 111, 74, 0.25);
 }
 
 .vending-item:active {
@@ -85,10 +169,10 @@ body {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #ece4cf;
+  background: var(--st-bg-alt);
 }
 ::-webkit-scrollbar-thumb {
-  background: #7fb58f;
+  background: var(--st-light);
   border-radius: 999px;
 }
 

@@ -26,7 +26,7 @@ export default function CatalogPage() {
           {TRASH_TYPES.map((item) => (
             <div
               key={item.id}
-              className="p-5 rounded-xl border-2 border-st-dark bg-white shadow-[3px_3px_0px_0px_#14402c] transition hover:shadow-[5px_5px_0px_0px_#14402c] hover:-translate-y-0.5 space-y-4 flex flex-col justify-between"
+              className="p-5 rounded-xl border-2 border-st-dark bg-st-card st-shadow transition hover:-translate-y-0.5 space-y-4 flex flex-col justify-between"
             >
               <div>
                 <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-3 bg-st-pale">
@@ -35,7 +35,7 @@ export default function CatalogPage() {
                 <h3 className="text-base font-bold">{item.name}</h3>
                 <p className="text-xs mt-1.5 leading-relaxed text-st-text-muted">{item.description}</p>
               </div>
-              <div className="pt-3 border-t border-gray-200 flex justify-between items-baseline">
+              <div className="pt-3 border-t border-st-border-muted flex justify-between items-baseline">
                 <span className="text-xs text-st-text-muted">Nilai Konversi</span>
                 <span className="text-lg font-bold font-mono inline-flex items-center gap-1 text-st-amber tabular-nums">
                   <CoinEmblem size={18} />

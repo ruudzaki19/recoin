@@ -39,7 +39,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-st-cream text-st-text">
-      <div className="w-full max-w-md border-2 border-st-dark rounded-xl p-7 bg-white shadow-[4px_4px_0px_0px_#14402c]">
+      <div className="w-full max-w-md border-2 border-st-dark rounded-xl p-7 bg-st-card st-shadow-lg">
         <div className="text-center mb-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-mono uppercase tracking-wider mb-3 border-2 border-st-primary bg-st-pale text-st-primary font-semibold">
             PORTAL PENGGUNA
@@ -51,7 +51,7 @@ export default function RegisterPage() {
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 bg-red-50 text-red-700 text-xs text-center font-medium">
+          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 bg-red-500/10 text-red-600 text-xs text-center font-medium">
             ⚠️ {errorMsg}
           </div>
         )}
@@ -60,19 +60,19 @@ export default function RegisterPage() {
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-st-text-muted">Nama Lengkap</label>
             <input type="text" required autoComplete="off" placeholder="Masukkan nama lengkap" value={fullName} onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition focus:border-st-primary" />
+              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition focus:border-st-primary" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-st-text-muted">Nomor HP</label>
               <input type="tel" required autoComplete="off" placeholder="08xxxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg px-3 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition font-mono focus:border-st-primary" />
+                className="w-full rounded-lg px-3 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition font-mono focus:border-st-primary" />
             </div>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-st-text-muted">E-Wallet</label>
               <select value={ewallet} onChange={(e) => setEwallet(e.target.value)}
-                className="w-full rounded-lg px-3 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition cursor-pointer focus:border-st-primary">
+                className="w-full rounded-lg px-3 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition cursor-pointer focus:border-st-primary">
                 <option value="GoPay">GoPay</option>
                 <option value="DANA">DANA</option>
                 <option value="OVO">OVO</option>
@@ -83,14 +83,14 @@ export default function RegisterPage() {
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-st-text-muted">Email</label>
             <input type="email" required autoComplete="off" placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition focus:border-st-primary" />
+              className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition focus:border-st-primary" />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-st-text-muted">Password</label>
             <div className="relative flex items-center">
               <input type={showPassword ? "text" : "password"} required autoComplete="new-password" placeholder="Buat kata sandi aman" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-gray-200 bg-st-cream text-st-text transition pr-11 focus:border-st-primary" />
+                className="w-full rounded-lg px-4 py-3 text-sm outline-none border-2 border-st-border-muted bg-st-cream text-st-text transition pr-11 focus:border-st-primary" />
               <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 p-1 text-st-text-muted cursor-pointer">
                 {showPassword ? "🙈" : "👁️"}
               </button>
@@ -104,7 +104,7 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <div className="mt-5 pt-3 border-t border-gray-200 text-center text-xs text-st-text-muted">
+        <div className="mt-5 pt-3 border-t border-st-border-muted text-center text-xs text-st-text-muted">
           Sudah punya akun?{" "}
           <Link href="/login" className="font-semibold hover:underline text-st-primary">Masuk di sini</Link>
         </div>
