@@ -169,6 +169,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
                   <option value="GoPay">GoPay</option>
                   <option value="DANA">DANA</option>
                   <option value="OVO">OVO</option>
+                  <option value="ShopeePay">ShopeePay</option>
                 </select>
               </div>
             </div>
