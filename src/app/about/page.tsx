@@ -17,16 +17,16 @@ export default function AboutPage() {
           <div className="space-y-2">
             <h2 className="text-lg font-bold">Misi Sirkular Kami</h2>
             <p className="text-sm leading-relaxed text-st-text-muted">
-              RECOIN dirancang untuk mengatasi kebiasaan membuang sampah sembarangan dengan memberikan insentif langsung. Setiap kaleng aluminium atau bungkus kemasan yang dimasukkan ke dalam unit vending akan ditimbang dan langsung dikonversi menjadi saldo e-wallet nyata (GoPay, DANA, OVO).
+              RECOIN dirancang untuk mengatasi kebiasaan membuang sampah sembarangan dengan memberikan insentif langsung. Setiap kaleng aluminium, kemasan makanan, atau kertas/kardus yang dimasukkan ke dalam unit Smart RVM di menu Demo dipindai sensor optik, ditimbang otomatis, dan dikonversi menjadi koin untuk dicairkan ke saldo GoPay, OVO, DANA, atau ShopeePay di Kios & Transaksi.
             </p>
           </div>
 
           <div className="p-4 rounded-lg border-2 border-st-border-muted bg-st-cream">
             <h3 className="text-sm font-bold mb-2">⚡ Fitur Utama Sistem:</h3>
             <ul className="text-xs space-y-1.5 list-disc list-inside text-st-text-muted">
-              <li>Mini-game simulator vending machine interaktif</li>
-              <li>Penyaluran saldo otomatis ke akun e-wallet terhubung</li>
-              <li>Struk digital instan ala aplikasi fintech modern</li>
+              <li>Demo Smart RVM dengan sensor optik AI, combo multiplier, & telemetri IoT bin</li>
+              <li>Penyaluran saldo otomatis ke GoPay, OVO, DANA, dan ShopeePay di Kios & Transaksi</li>
+              <li>Misi harian & kalkulator penghematan jejak karbon (CO₂)</li>
               <li>Dukungan multi-bahasa (ID / EN) & mode gelap/terang</li>
             </ul>
           </div>

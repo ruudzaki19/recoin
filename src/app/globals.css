@@ -277,3 +277,67 @@ a {
 .scale-plate.weighing {
   transform: translateY(3px);
 }
+
+/* Transparent SVG trash gentle animations (compositor-only) */
+@keyframes trashFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes trashFloatAlt {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-3deg); }
+}
+
+.animate-trash-float {
+  animation: trashFloat 3.6s ease-in-out infinite;
+}
+
+.animate-trash-float-alt {
+  animation: trashFloatAlt 4.1s ease-in-out infinite;
+}
+
+/* Drag handle ergonomics */
+.drag-trash-item {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drag-trash-item:active {
+  cursor: grabbing;
+}
+
+/* Accessible focus ring (Modern Web Guidance) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--st-amber);
+  outline-offset: 3px;
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-live-grid,
+  .animate-bg-float,
+  .animate-bg-float-rev,
+  .animate-trash-float,
+  .animate-trash-float-alt,
+  .animate-splash-float-1,
+  .animate-splash-float-2,
+  .animate-splash-spin,
+  .animate-splash-spin-rev,
+  .splash-grid-bg {
+    animation: none !important;
+  }
+}

@@ -43,6 +43,7 @@ export default function Navbar() {
 
   const navLinks = [
     { name: t.navHome, href: "/" },
+    { name: t.navDemo, href: "/demo" },
     { name: t.navCatalog, href: "/catalog" },
     { name: t.navKiosk, href: "/kiosk" },
     { name: t.navAbout, href: "/about" },
@@ -142,7 +143,7 @@ export default function Navbar() {
 
                   <div className="space-y-1.5 mb-3">
                     <Link
-                      href="/kiosk#tukar-koin-section"
+                      href="/kiosk"
                       onClick={() => setProfileDropdown(false)}
                       className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-st-amber-light border-st-amber/40 text-st-amber hover:opacity-90 active:scale-[0.98]"
                     >
@@ -254,7 +255,7 @@ export default function Navbar() {
           {user ? (
             <div className="space-y-2 pt-1">
               <Link
-                href="/kiosk#tukar-koin-section"
+                href="/kiosk"
                 className="block text-center py-3 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm bg-st-amber text-white active:scale-[0.98]"
               >
                 {t.navWithdrawAction}

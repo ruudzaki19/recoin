@@ -7,6 +7,7 @@ export type Language = "id" | "en";
 export interface Translations {
   // Navbar
   navHome: string;
+  navDemo: string;
   navCatalog: string;
   navKiosk: string;
   navAbout: string;
@@ -110,6 +111,7 @@ export interface Translations {
 const dictionaries: Record<Language, Translations> = {
   id: {
     navHome: "Beranda",
+    navDemo: "Demo",
     navCatalog: "Katalog Sampah",
     navKiosk: "Kios & Transaksi",
     navAbout: "Tentang Kami",
@@ -206,6 +208,7 @@ const dictionaries: Record<Language, Translations> = {
   },
   en: {
     navHome: "Home",
+    navDemo: "Demo",
     navCatalog: "Waste Catalog",
     navKiosk: "Kiosk & Trade",
     navAbout: "About Us",
