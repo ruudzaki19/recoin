@@ -62,29 +62,6 @@ export default function HomePage() {
     return ["paper-box"];
   };
 
-  const flowSteps = [
-    {
-      num: "01",
-      title: language === "en" ? "AI Optical Scan" : "Scan Optik AI",
-      tag: language === "en" ? "Auto material ID" : "Deteksi jenis otomatis",
-    },
-    {
-      num: "02",
-      title: language === "en" ? "Auto Crusher" : "Penghancur & Timbang",
-      tag: language === "en" ? "Load-cell precision" : "Sensor berat presisi",
-    },
-    {
-      num: "03",
-      title: language === "en" ? "Combo Up to 1.5x" : "Combo Hingga 1.5x",
-      tag: language === "en" ? "Sort streak bonus" : "Bonus sortir akurat",
-    },
-    {
-      num: "04",
-      title: language === "en" ? "Instant E-Wallet" : "Cair Instan",
-      tag: "GoPay • OVO • DANA • ShopeePay",
-    },
-  ];
-
   const smartFeatures = [
     {
       badge: "AI + LOAD CELL",
@@ -139,14 +116,6 @@ export default function HomePage() {
 
           <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/demo"
-              className="px-7 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition shadow-sm hover:opacity-90 flex items-center justify-center gap-2 bg-st-primary text-white border-2 border-st-dark st-shadow-sm active:scale-[0.97] active:opacity-80"
-            >
-              <ScaleEmblem size={17} />
-              <span>{language === "en" ? "Open RVM Demo" : "Coba Demo Mesin RVM"}</span>
-            </Link>
-
-            <Link
               href="/kiosk"
               className="px-7 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition shadow-sm hover:opacity-90 flex items-center justify-center gap-2 bg-st-amber text-white border-2 border-amber-700 st-shadow-sm active:scale-[0.97] active:opacity-80"
             >
@@ -155,26 +124,8 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* 4-Step Visual Process Pills */}
-          <div className="pt-3 grid grid-cols-2 md:grid-cols-4 gap-2.5 max-w-4xl mx-auto text-left">
-            {flowSteps.map((step) => (
-              <div
-                key={step.num}
-                className="p-3 rounded-xl border-2 border-st-dark bg-st-card st-shadow-sm flex items-start gap-2.5"
-              >
-                <span className="shrink-0 px-1.5 py-0.5 rounded bg-st-pale border border-st-primary/30 text-[10px] font-mono font-extrabold text-st-primary">
-                  {step.num}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold truncate">{step.title}</div>
-                  <div className="text-[10px] text-st-text-muted truncate">{step.tag}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
           {/* STAT CARDS */}
-          <div className="pt-3 max-w-4xl mx-auto">
+          <div className="pt-4 max-w-4xl mx-auto">
             {!user ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-5 rounded-xl border-2 border-st-dark bg-st-card text-left st-shadow">
@@ -313,13 +264,10 @@ export default function HomePage() {
 
             {/* Right: Smart RVM Innovation Grid */}
             <div className="lg:col-span-7 pb-8 space-y-3">
-              <div className="flex items-center justify-between">
+              <div>
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-st-primary">
                   {language === "en" ? "WHY RECOIN SMART RVM?" : "INOVASI SMART RVM RECOIN"}
                 </span>
-                <Link href="/demo" className="text-xs font-bold text-st-amber hover:underline">
-                  {language === "en" ? "Try Live →" : "Buka Demo →"}
-                </Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {smartFeatures.map((feat) => (

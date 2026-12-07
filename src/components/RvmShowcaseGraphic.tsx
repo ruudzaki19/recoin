@@ -11,25 +11,11 @@ interface RvmShowcaseGraphicProps {
 export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraphicProps) {
   return (
     <div className="relative inline-flex flex-col items-start select-none">
-      {/* Interactive speech badge above machine */}
-      <Link
-        href="/demo"
-        className="group mb-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-st-dark bg-st-card text-st-text st-shadow-sm hover:-translate-y-0.5 active:scale-95"
-      >
-        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="text-[11px] font-bold tracking-wide">
-          {language === "en" ? "Try Smart RVM Demo" : "Coba Mesin RVM"}
-        </span>
-        <span className="text-xs font-extrabold text-st-amber group-hover:translate-x-0.5 transition-transform">
-          →
-        </span>
-      </Link>
-
       {/* Standing Mini RVM Cabinet + Scattered Transparent Trash */}
       <div className="relative flex items-end gap-3">
         <Link
           href="/demo"
-          aria-label={language === "en" ? "Open RECOIN Vending Machine Demo" : "Buka Demo Mesin Vending RECOIN"}
+          aria-label={language === "en" ? "RECOIN Vending Machine" : "Mesin Vending RECOIN"}
           className="group relative block w-[196px] sm:w-[218px] transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
         >
           {/* 3D Side Accent */}
