@@ -57,8 +57,8 @@ export default function HomePage() {
   };
 
   const getCategorySubVariants = (id: string): TrashVariantId[] => {
-    if (id === "can") return ["can-soda", "can-coffee", "can-energy"];
-    if (id === "snack") return ["snack-pouch", "snack-bar", "snack-sachet"];
+    if (id === "can") return ["can-cocacola", "can-pepsi", "can-sprite"];
+    if (id === "snack") return ["snack-bengbeng", "snack-oreo", "snack-chitato"];
     return ["paper-box"];
   };
 
@@ -91,13 +91,13 @@ export default function HomePage() {
       <section className="relative pt-12 pb-10 px-6 overflow-hidden">
         {/* Decorative floating transparent trash accents on desktop */}
         <div className="hidden lg:block absolute top-10 left-[5%] pointer-events-none opacity-85 animate-trash-float -rotate-12" aria-hidden="true">
-          <TrashGraphic variant="can-soda" className="w-16 h-16 drop-shadow-sm" />
+          <TrashGraphic variant="can-cocacola" className="w-16 h-16 drop-shadow-sm" />
         </div>
         <div className="hidden lg:block absolute bottom-12 left-[8%] pointer-events-none opacity-80 animate-trash-float-alt rotate-12" aria-hidden="true">
-          <TrashGraphic variant="snack-bar" className="w-16 h-16 drop-shadow-sm" />
+          <TrashGraphic variant="snack-bengbeng" className="w-16 h-16 drop-shadow-sm" />
         </div>
         <div className="hidden lg:block absolute top-14 right-[6%] pointer-events-none opacity-85 animate-trash-float-alt rotate-12" aria-hidden="true">
-          <TrashGraphic variant="can-energy" className="w-16 h-16 drop-shadow-sm" />
+          <TrashGraphic variant="can-sprite" className="w-16 h-16 drop-shadow-sm" />
         </div>
         <div className="hidden lg:block absolute bottom-10 right-[8%] pointer-events-none opacity-80 animate-trash-float -rotate-6" aria-hidden="true">
           <TrashGraphic variant="paper-box" className="w-16 h-16 drop-shadow-sm" />
@@ -115,6 +115,14 @@ export default function HomePage() {
           </h1>
 
           <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/demo"
+              className="px-7 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition shadow-sm hover:opacity-90 flex items-center justify-center gap-2 bg-st-primary text-white border-2 border-st-dark st-shadow-sm active:scale-[0.97] active:opacity-80"
+            >
+              <ScaleEmblem size={17} />
+              <span>{t.btnDeposit}</span>
+            </Link>
+
             <Link
               href="/kiosk"
               className="px-7 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition shadow-sm hover:opacity-90 flex items-center justify-center gap-2 bg-st-amber text-white border-2 border-amber-700 st-shadow-sm active:scale-[0.97] active:opacity-80"

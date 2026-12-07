@@ -95,10 +95,10 @@ export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraph
         {/* Scattered transparent animated trash beside machine base */}
         <div className="hidden sm:flex items-end -ml-2 pb-1 gap-1 pointer-events-none">
           <div className="animate-trash-float -rotate-12">
-            <TrashGraphic variant="can-soda" className="w-11 h-11 drop-shadow-sm" />
+            <TrashGraphic variant="can-cocacola" className="w-11 h-11 drop-shadow-sm" />
           </div>
           <div className="animate-trash-float-alt rotate-12 -ml-2">
-            <TrashGraphic variant="snack-pouch" className="w-10 h-10 drop-shadow-sm" />
+            <TrashGraphic variant="snack-bengbeng" className="w-10 h-10 drop-shadow-sm" />
           </div>
           <div className="animate-trash-float -rotate-6 -ml-2">
             <TrashGraphic variant="paper-box" className="w-11 h-11 drop-shadow-sm" />

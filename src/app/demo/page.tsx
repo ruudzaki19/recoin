@@ -67,16 +67,16 @@ export default function DemoPage() {
   // SCREEN MODE TABS INSIDE RVM TOUCHSCREEN
   const [screenTab, setScreenTab] = useState<ScreenTab>("setor");
 
-  // Initial deterministic tray showing all 7 distinct trash variants (zero hydration mismatch)
+  // Initial deterministic tray showing all 7 distinct real-brand trash variants (zero hydration mismatch)
   const [trayItems, setTrayItems] = useState<TrashItem[]>(() => {
     const initialSpecs: { variant: TrashVariantId; weight: number; rotate: number }[] = [
-      { variant: "can-soda", weight: 18, rotate: -8 },
-      { variant: "snack-pouch", weight: 12, rotate: 6 },
-      { variant: "paper-box", weight: 22, rotate: -4 },
-      { variant: "can-coffee", weight: 24, rotate: 9 },
-      { variant: "snack-bar", weight: 10, rotate: -10 },
-      { variant: "can-energy", weight: 15, rotate: 5 },
-      { variant: "snack-sachet", weight: 7, rotate: -6 },
+      { variant: "can-cocacola", weight: 18, rotate: -8 },
+      { variant: "snack-bengbeng", weight: 11, rotate: 6 },
+      { variant: "paper-box", weight: 20, rotate: -4 },
+      { variant: "can-pepsi", weight: 20, rotate: 9 },
+      { variant: "snack-oreo", weight: 13, rotate: -9 },
+      { variant: "can-sprite", weight: 15, rotate: 5 },
+      { variant: "snack-chitato", weight: 14, rotate: -6 },
     ];
     return initialSpecs.map((spec, idx) => {
       const meta = TRASH_VARIANTS.find((v) => v.id === spec.variant)!;
@@ -124,7 +124,7 @@ export default function DemoPage() {
   } | null>(null);
   const [hoverSlot, setHoverSlot] = useState<TrashCategory | null>(null);
   const [crushingSlot, setCrushingSlot] = useState<TrashCategory | null>(null);
-  const [crushingVariant, setCrushingVariant] = useState<TrashVariantId>("can-soda");
+  const [crushingVariant, setCrushingVariant] = useState<TrashVariantId>("can-cocacola");
   const [rejectedSlot, setRejectedSlot] = useState<TrashCategory | null>(null);
   const [coinAnimating, setCoinAnimating] = useState(false);
 
