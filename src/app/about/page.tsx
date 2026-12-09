@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/lib/language";
 import RvmShowcaseGraphic from "@/components/RvmShowcaseGraphic";
-import { CoinEmblem, ScaleEmblem, WalletPayoutEmblem } from "@/components/Emblems";
+import { CoinEmblem, ScaleEmblem } from "@/components/Emblems";
 
 const EWALLET_PARTNERS = [
   { id: "GoPay", src: "/ewallet-gopay.png" },
@@ -14,7 +13,7 @@ const EWALLET_PARTNERS = [
 ];
 
 export default function AboutPage() {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
 
   const steps =
     language === "en"
@@ -73,9 +72,6 @@ export default function AboutPage() {
       <div className="max-w-5xl mx-auto space-y-10">
         {/* Header */}
         <div className="text-center space-y-2.5 max-w-2xl mx-auto">
-          <span className="inline-block px-3 py-1 rounded-full border-2 border-st-primary bg-st-pale text-st-primary font-mono text-[11px] font-bold uppercase tracking-widest">
-            {language === "en" ? "About Project" : "Tentang Kami"}
-          </span>
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
             {language === "en" ? "RECOIN Smart RVM Ecosystem" : "Ekosistem Smart RVM RECOIN"}
           </h1>
@@ -90,12 +86,7 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left: Miniature RVM like Home Page */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-st-dark bg-st-cream-dark/70 st-shadow">
-            <RvmShowcaseGraphic language={language} />
-            <p className="mt-4 text-[11px] font-mono font-bold text-st-text-muted text-center">
-              {language === "en"
-                ? "Click the miniature RVM above to try the interactive demo"
-                : "Klik miniatur RVM di atas untuk mencoba demo mesin"}
-            </p>
+            <RvmShowcaseGraphic language={language} interactive={false} />
           </div>
 
           {/* Right: Circular Mission & Core Features */}
@@ -162,30 +153,6 @@ export default function AboutPage() {
               <p className="text-xs text-st-text-muted leading-relaxed">{step.desc}</p>
             </div>
           ))}
-        </div>
-
-        {/* CTA Actions */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <Link
-            href="/demo"
-            className="px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-st-primary text-white border-2 border-st-dark st-shadow-sm hover:opacity-90 active:scale-95 inline-flex items-center gap-2"
-          >
-            <ScaleEmblem size={16} />
-            <span>{t.btnDeposit}</span>
-          </Link>
-          <Link
-            href="/kiosk"
-            className="px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-st-amber text-white border-2 border-amber-700 st-shadow-sm hover:opacity-90 active:scale-95 inline-flex items-center gap-2"
-          >
-            <WalletPayoutEmblem size={16} />
-            <span>{t.btnWithdraw}</span>
-          </Link>
-          <Link
-            href="/"
-            className="px-5 py-3 rounded-xl font-mono font-bold text-xs border-2 border-st-border-muted bg-st-card text-st-text-muted hover:border-st-dark active:scale-95"
-          >
-            ← {t.btnBackHome}
-          </Link>
         </div>
       </div>
     </div>

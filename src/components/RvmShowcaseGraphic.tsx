@@ -6,20 +6,14 @@ import { TrashGraphic } from "@/components/TrashIllustrations";
 
 interface RvmShowcaseGraphicProps {
   language?: "id" | "en";
+  interactive?: boolean;
 }
 
-export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraphicProps) {
-  return (
-    <div className="relative inline-flex flex-col items-start select-none">
-      {/* Standing Mini RVM Cabinet + Scattered Transparent Trash */}
-      <div className="relative flex items-end gap-3">
-        <Link
-          href="/demo"
-          aria-label={language === "en" ? "RECOIN Vending Machine" : "Mesin Vending RECOIN"}
-          className="group relative block w-[196px] sm:w-[218px] transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
-        >
-          {/* 3D Side Accent */}
-          <div className="absolute top-2.5 -left-2.5 bottom-4 w-2.5 rounded-l-lg border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
+export default function RvmShowcaseGraphic({ language = "id", interactive = true }: RvmShowcaseGraphicProps) {
+  const machineContent = (
+    <>
+      {/* 3D Side Accent */}
+      <div className="absolute top-2.5 -left-2.5 bottom-4 w-2.5 rounded-l-lg border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
 
           {/* Main Cabinet */}
           <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[5px_6px_0px_0px_var(--st-shadow)] overflow-hidden">
@@ -88,7 +82,29 @@ export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraph
             <div className="w-5 h-2 bg-[#374151] rounded-b" />
             <div className="w-5 h-2 bg-[#374151] rounded-b" />
           </div>
-        </Link>
+    </>
+  );
+
+  return (
+    <div className="relative inline-flex flex-col items-start select-none">
+      {/* Standing Mini RVM Cabinet + Scattered Transparent Trash */}
+      <div className="relative flex items-end gap-3">
+        {interactive ? (
+          <Link
+            href="/demo"
+            aria-label={language === "en" ? "RECOIN Vending Machine" : "Mesin Vending RECOIN"}
+            className="group relative block w-[196px] sm:w-[218px] transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
+          >
+            {machineContent}
+          </Link>
+        ) : (
+          <div
+            aria-label={language === "en" ? "RECOIN Vending Machine" : "Mesin Vending RECOIN"}
+            className="relative block w-[196px] sm:w-[218px]"
+          >
+            {machineContent}
+          </div>
+        )}
 
         {/* Scattered transparent animated trash beside machine base */}
         <div className="hidden sm:flex items-end -ml-2 pb-1 gap-1 pointer-events-none">

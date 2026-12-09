@@ -78,12 +78,19 @@ export interface UserAccount {
 
 const STORAGE_KEY_USERS = "recoin_users_v3";
 const STORAGE_KEY_ACTIVE_USER = "recoin_active_user_v3";
+const STORAGE_KEY_ACTIVE_RVM_USER = "recoin_active_rvm_user_v3";
 const STORAGE_KEY_TRANSACTIONS = "recoin_txs_v3";
 const STORAGE_KEY_REDEEMS = "recoin_redeems_v3";
 
 function broadcastUserChange() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("recoin_user_updated"));
+  }
+}
+
+function broadcastRvmUserChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("recoin_rvm_user_updated"));
   }
 }
 
@@ -115,18 +122,25 @@ export function getStoredUsers(): UserAccount[] {
   }
 }
 
-// ✅ DIPERBAIKI: Jika data kosong (karena logout), kembalikan null (JANGAN auto-login lagi)
-export function getActiveUser(): UserAccount | null {
+function resolveFreshUser(sessionKey: string): UserAccount | null {
   if (typeof window === "undefined") return null;
-  const raw = localStorage.getItem(STORAGE_KEY_ACTIVE_USER);
-  if (!raw) {
-    return null;
-  }
+  const raw = localStorage.getItem(sessionKey);
+  if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    const sessionUser = JSON.parse(raw) as UserAccount;
+    const fresh = getStoredUsers().find((u) => u.id === sessionUser.id);
+    return fresh || sessionUser;
   } catch {
     return null;
   }
+}
+
+export function getActiveUser(): UserAccount | null {
+  return resolveFreshUser(STORAGE_KEY_ACTIVE_USER);
+}
+
+export function getActiveRvmUser(): UserAccount | null {
+  return resolveFreshUser(STORAGE_KEY_ACTIVE_RVM_USER);
 }
 
 export function setActiveUser(user: UserAccount | null) {
@@ -139,8 +153,29 @@ export function setActiveUser(user: UserAccount | null) {
   broadcastUserChange();
 }
 
+export function setActiveRvmUser(user: UserAccount | null) {
+  if (typeof window === "undefined") return;
+  if (!user) {
+    localStorage.removeItem(STORAGE_KEY_ACTIVE_RVM_USER);
+  } else {
+    localStorage.setItem(STORAGE_KEY_ACTIVE_RVM_USER, JSON.stringify(user));
+  }
+  broadcastRvmUserChange();
+}
+
 function normalizePhone(phone: string): string {
   return phone.replace(/[\s\-()]/g, "").trim();
+}
+
+function findMatchedUser(identifier: string, pass: string): UserAccount | undefined {
+  const users = getStoredUsers();
+  const cleanId = identifier.trim().toLowerCase();
+  const cleanPhone = normalizePhone(identifier);
+  return users.find((u) => {
+    const emailMatch = u.email.toLowerCase() === cleanId;
+    const phoneMatch = cleanPhone.length > 0 && normalizePhone(u.phone) === cleanPhone;
+    return (emailMatch || phoneMatch) && u.password === pass;
+  });
 }
 
 export function registerUser(newUser: UserAccount): { success: boolean; message: string } {
@@ -165,14 +200,7 @@ export function registerUser(newUser: UserAccount): { success: boolean; message:
 }
 
 export function loginUser(identifier: string, pass: string): { success: boolean; message: string } {
-  const users = getStoredUsers();
-  const cleanId = identifier.trim().toLowerCase();
-  const cleanPhone = normalizePhone(identifier);
-  const matched = users.find((u) => {
-    const emailMatch = u.email.toLowerCase() === cleanId;
-    const phoneMatch = cleanPhone.length > 0 && normalizePhone(u.phone) === cleanPhone;
-    return (emailMatch || phoneMatch) && u.password === pass;
-  });
+  const matched = findMatchedUser(identifier, pass);
   if (!matched) {
     return { success: false, message: "Email/No. HP atau kata sandi tidak cocok." };
   }
@@ -180,7 +208,15 @@ export function loginUser(identifier: string, pass: string): { success: boolean;
   return { success: true, message: "Login berhasil!" };
 }
 
-// ✅ DIPERBAIKI: Hapus total data active user saat logout ditekan
+export function loginRvmUser(identifier: string, pass: string): { success: boolean; message: string } {
+  const matched = findMatchedUser(identifier, pass);
+  if (!matched) {
+    return { success: false, message: "Email/No. HP atau kata sandi tidak cocok." };
+  }
+  setActiveRvmUser(matched);
+  return { success: true, message: "Login RVM berhasil!" };
+}
+
 export function logoutUser() {
   if (typeof window !== "undefined") {
     localStorage.removeItem(STORAGE_KEY_ACTIVE_USER);
@@ -188,21 +224,57 @@ export function logoutUser() {
   broadcastUserChange();
 }
 
-export function updateUserProfile(data: Partial<UserAccount>): UserAccount | null {
-  const current = getActiveUser();
-  if (!current) return null;
+export function logoutRvmUser() {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY_ACTIVE_RVM_USER);
+  }
+  broadcastRvmUserChange();
+}
 
-  const updated: UserAccount = { ...current, ...data };
-  setActiveUser(updated);
-
+function updateUserById(userId: string, data: Partial<UserAccount>): UserAccount | null {
   const users = getStoredUsers();
-  const idx = users.findIndex((u) => u.id === current.id);
+  const idx = users.findIndex((u) => u.id === userId);
+  const baseUser =
+    idx !== -1
+      ? users[idx]
+      : getActiveUser()?.id === userId
+      ? getActiveUser()
+      : getActiveRvmUser()?.id === userId
+      ? getActiveRvmUser()
+      : null;
+
+  if (!baseUser) return null;
+
+  const updated: UserAccount = { ...baseUser, ...data };
+
   if (idx !== -1) {
     users[idx] = updated;
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
   }
-  broadcastUserChange();
+
+  if (getActiveUser()?.id === userId) {
+    localStorage.setItem(STORAGE_KEY_ACTIVE_USER, JSON.stringify(updated));
+    broadcastUserChange();
+  }
+
+  if (getActiveRvmUser()?.id === userId) {
+    localStorage.setItem(STORAGE_KEY_ACTIVE_RVM_USER, JSON.stringify(updated));
+    broadcastRvmUserChange();
+  }
+
   return updated;
+}
+
+export function updateUserProfile(data: Partial<UserAccount>): UserAccount | null {
+  const current = getActiveUser();
+  if (!current) return null;
+  return updateUserById(current.id, data);
+}
+
+export function updateRvmUserProfile(data: Partial<UserAccount>): UserAccount | null {
+  const current = getActiveRvmUser();
+  if (!current) return null;
+  return updateUserById(current.id, data);
 }
 
 export function getStoredTransactions(): VendingTransaction[] {
@@ -216,19 +288,23 @@ export function getStoredTransactions(): VendingTransaction[] {
   }
 }
 
-export function saveVendingTransaction(tx: VendingTransaction) {
+export function saveVendingTransaction(tx: VendingTransaction, targetUserId?: string) {
   const all = getStoredTransactions();
   all.unshift(tx);
   localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(all));
 
-  const current = getActiveUser();
-  if (current) {
-    updateUserProfile({
-      coinBalance: (current.coinBalance || 0) + tx.earnedCoins,
-      totalCoinsEarned: (current.totalCoinsEarned || 0) + tx.earnedCoins,
-      totalGrams: (current.totalGrams || 0) + tx.weightGram,
-    });
+  const uid = targetUserId || tx.userId || getActiveUser()?.id;
+  if (uid) {
+    const target = getStoredUsers().find((u) => u.id === uid) || getActiveRvmUser() || getActiveUser();
+    if (target && target.id === uid) {
+      updateUserById(uid, {
+        coinBalance: (target.coinBalance || 0) + tx.earnedCoins,
+        totalCoinsEarned: (target.totalCoinsEarned || 0) + tx.earnedCoins,
+        totalGrams: (target.totalGrams || 0) + tx.weightGram,
+      });
+    }
   }
+  broadcastUserChange();
 }
 
 export function getStoredRedeems(): RedeemTransaction[] {

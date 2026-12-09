@@ -115,7 +115,7 @@ export default function LoginPage() {
             disabled={isLoading}
             className="w-full mt-2 py-3 rounded-lg bg-st-primary text-white font-bold text-xs uppercase tracking-wider transition shadow-sm border-2 border-st-dark active:scale-[0.98] cursor-pointer disabled:opacity-50"
           >
-            {isLoading ? "Memeriksa Akun..." : "MASUK KE AKUN →"}
+            {isLoading ? "Memeriksa Akun..." : "MASUK KE AKUN"}
           </button>
         </form>
 

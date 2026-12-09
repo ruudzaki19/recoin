@@ -513,7 +513,6 @@ export default function ProfilePage() {
             href="/"
             className="inline-flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-st-border-muted text-xs font-mono bg-st-card text-st-text-muted hover:border-st-dark transition shadow-sm active:scale-95"
           >
-            <span>←</span>
             <span>{t.btnBackHome}</span>
           </Link>
         </div>

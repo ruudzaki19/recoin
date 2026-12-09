@@ -6,10 +6,10 @@ import Image from "next/image";
 import {
   TRASH_TYPES,
   saveVendingTransaction,
-  getActiveUser,
-  loginUser,
-  logoutUser,
-  updateUserProfile,
+  getActiveRvmUser,
+  loginRvmUser,
+  logoutRvmUser,
+  updateRvmUserProfile,
   UserAccount,
   VendingTransaction,
   MissionCounts,
@@ -167,7 +167,7 @@ export default function DemoPage() {
 
   useEffect(() => {
     const sync = () => {
-      const active = getActiveUser();
+      const active = getActiveRvmUser();
       setUser(active);
       if (active?.missionCounts) {
         setMissionCounts(active.missionCounts);
@@ -176,10 +176,10 @@ export default function DemoPage() {
       }
     };
     sync();
-    window.addEventListener("recoin_user_updated", sync);
+    window.addEventListener("recoin_rvm_user_updated", sync);
     window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener("recoin_user_updated", sync);
+      window.removeEventListener("recoin_rvm_user_updated", sync);
       window.removeEventListener("storage", sync);
     };
   }, []);
@@ -196,7 +196,7 @@ export default function DemoPage() {
       return;
     }
 
-    const res = loginUser(rvmIdentifier, rvmPassword);
+    const res = loginRvmUser(rvmIdentifier, rvmPassword);
     if (!res.success) {
       setRvmLoginError(res.message);
       return;
@@ -214,7 +214,7 @@ export default function DemoPage() {
   };
 
   const handleRvmDisconnect = () => {
-    logoutUser();
+    logoutRvmUser();
     setUser(null);
     setBinGrams({ can: 0, snack: 0, paper: 0 });
     setStreakCount(0);
@@ -314,7 +314,7 @@ export default function DemoPage() {
         [targetSlot]: Math.min(MISSION_TARGET[targetSlot], (missionCounts[targetSlot] || 0) + 1),
       };
       setMissionCounts(updatedMission);
-      updateUserProfile({ missionCounts: updatedMission });
+      updateRvmUserProfile({ missionCounts: updatedMission });
 
       setTrayItems((prev) => {
         const remaining = prev.filter((i) => i.id !== item.id);
@@ -432,13 +432,13 @@ export default function DemoPage() {
             earnedCoins: catBase + catBonus + extraMission,
             createdAt: `${formattedDate} • ${formattedTime}`,
           };
-          saveVendingTransaction(tx);
+          saveVendingTransaction(tx, user.id);
         }
       });
 
       // Only reset mission counts if the full mission target (10/10/10) was completed & bonus awarded
       if (hadMissionBonus) {
-        updateUserProfile({ missionCounts: EMPTY_MISSION });
+        updateRvmUserProfile({ missionCounts: EMPTY_MISSION });
         setMissionCounts(EMPTY_MISSION);
       }
 
@@ -471,32 +471,32 @@ export default function DemoPage() {
     <div className="min-h-screen py-6 sm:py-8 px-3.5 sm:px-6 text-st-text">
       <div className="max-w-3xl mx-auto space-y-5">
         {/* ===== SINGLE CENTERED REALISTIC SMART RVM CABINET ===== */}
-        <div id="timbang-section" className="relative mx-auto max-w-[460px] sm:max-w-[500px]">
+        <div id="timbang-section" className="relative mx-auto max-w-[356px] sm:max-w-[392px]">
           {/* 3D Left Side Panel */}
-          <div className="hidden sm:block absolute top-3 -left-3.5 bottom-5 w-3.5 rounded-l-xl border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
+          <div className="hidden sm:block absolute top-3 -left-3 bottom-5 w-3 rounded-l-xl border-2 border-r-0 border-[#14402c] bg-gradient-to-b from-[#1f6f4a] via-[#1f6f4a] to-[#d97706]" />
 
           {/* WHITE SMART RVM CABINET */}
-          <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[7px_9px_0px_0px_var(--st-shadow)] overflow-hidden">
-            {/* 1. COMPACT LOGO HEADER + SENSOR STATUS (No AI RVM-01 badge) */}
-            <div className="bg-white border-b border-[#e5e9e6] px-4 py-2 flex items-center justify-between">
-              <div className="w-36 h-9 overflow-hidden flex items-center justify-start">
+          <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[6px_8px_0px_0px_var(--st-shadow)] overflow-hidden">
+            {/* 1. COMPACT LOGO HEADER + SENSOR STATUS */}
+            <div className="bg-white border-b border-[#e5e9e6] px-3 py-1.5 flex items-center justify-between">
+              <div className="w-28 h-7 overflow-hidden flex items-center justify-start">
                 <Image
                   src="/logo-recoin.png"
                   alt="RECOIN"
-                  width={320}
-                  height={320}
+                  width={260}
+                  height={260}
                   priority
-                  className="w-40 h-40 -ml-5 translate-y-[2%] max-w-none shrink-0 object-contain brightness-95 contrast-115"
+                  className="w-32 h-32 -ml-4 translate-y-[2%] max-w-none shrink-0 object-contain brightness-95 contrast-115"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {isMachineReady && multiplier > 1 && (
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800">
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800">
                     COMBO {multiplier}x
                   </span>
                 )}
                 <span
-                  className={`w-2.5 h-2.5 rounded-full ${
+                  className={`w-2 h-2 rounded-full ${
                     !isMachineReady
                       ? "bg-amber-400 animate-pulse"
                       : rejectedSlot
@@ -510,37 +510,37 @@ export default function DemoPage() {
             </div>
 
             {/* 2. ALL-IN-ONE RVM TOUCHSCREEN */}
-            <div className="px-4 pt-3.5 pb-2">
-              <div className="rounded-xl border-[4px] border-[#1f6f4a] bg-[#14402c] p-0.5 shadow">
+            <div className="px-3 pt-2.5 pb-1.5">
+              <div className="rounded-xl border-[3px] border-[#1f6f4a] bg-[#14402c] p-0.5 shadow">
                 <div className="rounded-lg bg-[#eef3ee] overflow-hidden">
                   {isConnectingRvm ? (
                     /* ===== BRIEF LOADING SCREEN AFTER RVM LOGIN ===== */
-                    <div className="p-6 min-h-[248px] flex flex-col items-center justify-center text-center space-y-4 bg-[#eef3ee] animate-scale-up">
-                      <div className="w-32 h-10 overflow-hidden flex items-center justify-center">
+                    <div className="p-4 min-h-[172px] flex flex-col items-center justify-center text-center space-y-2.5 bg-[#eef3ee] animate-scale-up">
+                      <div className="w-28 h-7 overflow-hidden flex items-center justify-center">
                         <Image
                           src="/logo-recoin.png"
                           alt="RECOIN"
                           width={240}
                           height={240}
-                          className="w-32 h-32 max-w-none shrink-0 object-contain"
+                          className="w-28 h-28 max-w-none shrink-0 object-contain"
                         />
                       </div>
-                      <div className="w-10 h-10 rounded-full border-[3.5px] border-[#cfe0d3] border-t-[#1f6f4a] animate-spin" />
-                      <div className="space-y-1">
-                        <p className="text-xs font-extrabold text-[#14402c]">
+                      <div className="w-7 h-7 rounded-full border-[3px] border-[#cfe0d3] border-t-[#1f6f4a] animate-spin" />
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] font-extrabold text-[#14402c]">
                           {connectStage === 1
                             ? language === "en"
-                              ? "Connecting to RECOIN Web Account..."
-                              : "Menghubungkan ke Akun Web RECOIN..."
+                              ? "Connecting to RECOIN Account..."
+                              : "Menghubungkan Akun RECOIN..."
                             : language === "en"
-                            ? "Syncing Balance & Mission Progress..."
-                            : "Menyinkronkan Saldo & Progres Misi..."}
+                            ? "Syncing Balance & Mission..."
+                            : "Menyinkronkan Saldo & Misi..."}
                         </p>
-                        <p className="text-[10px] font-mono text-[#5d6f64]">
-                          {language === "en" ? "Preparing RVM screen..." : "Menyiapkan layar utama mesin RVM..."}
+                        <p className="text-[9px] font-mono text-[#5d6f64]">
+                          {language === "en" ? "Preparing RVM screen..." : "Menyiapkan layar mesin RVM..."}
                         </p>
                       </div>
-                      <div className="w-44 h-1.5 rounded-full bg-[#d6e0d7] overflow-hidden">
+                      <div className="w-36 h-1 rounded-full bg-[#d6e0d7] overflow-hidden">
                         <div
                           className="h-full bg-[#1f6f4a] transition-all duration-500"
                           style={{ width: connectStage === 1 ? "45%" : "95%" }}
@@ -548,53 +548,53 @@ export default function DemoPage() {
                       </div>
                     </div>
                   ) : !user ? (
-                    /* ===== INITIAL RVM WELCOME + LOGIN SCREEN ===== */
-                    <div className="p-3.5 sm:p-4 min-h-[248px] flex flex-col justify-center bg-[#eef3ee]">
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+                    /* ===== INITIAL RVM WELCOME + LOGIN-ONLY SCREEN ===== */
+                    <div className="p-2.5 sm:p-3 min-h-[172px] flex flex-col justify-center bg-[#eef3ee]">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                         {/* Left: Logo RECOIN + Short Description */}
-                        <div className="sm:col-span-5 flex flex-col items-center sm:items-start text-center sm:text-left space-y-2 sm:border-r sm:border-[#d6e0d7] sm:pr-3">
-                          <div className="w-40 h-11 overflow-hidden flex items-center justify-center sm:justify-start">
+                        <div className="sm:col-span-5 flex flex-col items-center sm:items-start text-center sm:text-left space-y-1.5 sm:border-r sm:border-[#d6e0d7] sm:pr-2.5">
+                          <div className="w-28 h-8 overflow-hidden flex items-center justify-center sm:justify-start">
                             <Image
                               src="/logo-recoin.png"
                               alt="RECOIN Logo"
-                              width={320}
-                              height={320}
-                              className="w-44 h-44 sm:-ml-6 translate-y-[2%] max-w-none shrink-0 object-contain"
+                              width={240}
+                              height={240}
+                              className="w-32 h-32 sm:-ml-4 translate-y-[2%] max-w-none shrink-0 object-contain"
                             />
                           </div>
-                          <p className="text-[11px] leading-relaxed text-[#3e5246] font-medium">
+                          <p className="text-[10px] leading-snug text-[#3e5246] font-medium">
                             {language === "en"
-                              ? "Deposit aluminium cans, food wrappers, and paper to earn coins synced directly to your RECOIN web wallet."
-                              : "Setor kaleng, kemasan makanan, dan kertas menjadi koin yang otomatis masuk ke akun web RECOIN Anda."}
+                              ? "Deposit cans, food wrappers, and paper to earn coins synced to your web wallet."
+                              : "Setor kaleng, kemasan makanan, dan kertas menjadi koin yang langsung tersinkron ke dompet web Anda."}
                           </p>
-                          <div className="text-[10px] font-mono font-bold text-[#1f6f4a] bg-[#dcebd9] px-2 py-0.5 rounded border border-[#7fb58f]/50">
+                          <div className="text-[9px] font-mono font-bold text-[#1f6f4a] bg-[#dcebd9] px-1.5 py-0.5 rounded border border-[#7fb58f]/50">
                             1 KOIN = Rp{COIN_TO_RUPIAH_RATE}
                           </div>
                         </div>
 
-                        {/* Right: Login Form */}
-                        <div className="sm:col-span-7 bg-white rounded-xl border border-[#d6e0d7] p-3 shadow-xs space-y-2.5">
+                        {/* Right: Login-Only Form */}
+                        <div className="sm:col-span-7 bg-white rounded-lg border border-[#d6e0d7] p-2.5 shadow-xs space-y-2">
                           <div>
-                            <h2 className="text-xs font-extrabold text-[#17261e]">
-                              {language === "en" ? "Sign In to Start" : "Masuk untuk Mulai Setor"}
+                            <h2 className="text-[11px] font-extrabold text-[#17261e]">
+                              {language === "en" ? "RVM Account Login" : "Masuk Akun RVM"}
                             </h2>
-                            <p className="text-[10px] text-[#5d6f64]">
+                            <p className="text-[9px] text-[#5d6f64]">
                               {language === "en"
-                                ? "Use your web Email or Phone Number"
-                                : "Gunakan Email atau Nomor HP akun web Anda"}
+                                ? "Use your web Email or Phone No."
+                                : "Gunakan Email atau No. HP akun web"}
                             </p>
                           </div>
 
                           {rvmLoginError && (
                             <div
                               role="alert"
-                              className="px-2.5 py-1.5 rounded bg-red-50 border border-red-300 text-red-700 text-[10px] font-semibold"
+                              className="px-2 py-1 rounded bg-red-50 border border-red-300 text-red-700 text-[9px] font-semibold"
                             >
                               ⚠️ {rvmLoginError}
                             </div>
                           )}
 
-                          <form onSubmit={handleRvmLogin} className="space-y-2">
+                          <form onSubmit={handleRvmLogin} className="space-y-1.5">
                             <div>
                               <label htmlFor="rvm-identifier" className="sr-only">
                                 Email atau Nomor HP
@@ -610,7 +610,7 @@ export default function DemoPage() {
                                 placeholder={language === "en" ? "Email or Phone No." : "Email atau No. HP"}
                                 value={rvmIdentifier}
                                 onChange={(e) => setRvmIdentifier(e.target.value)}
-                                className="w-full px-2.5 py-2 rounded-lg border border-[#cfd8d0] bg-[#f7f9f7] text-[#17261e] text-xs outline-none focus:border-[#1f6f4a]"
+                                className="w-full px-2 py-1.5 rounded border border-[#cfd8d0] bg-[#f7f9f7] text-[#17261e] text-[11px] outline-none focus:border-[#1f6f4a]"
                               />
                             </div>
                             <div className="relative flex items-center">
@@ -626,32 +626,25 @@ export default function DemoPage() {
                                 placeholder={language === "en" ? "Password" : "Kata sandi"}
                                 value={rvmPassword}
                                 onChange={(e) => setRvmPassword(e.target.value)}
-                                className="w-full px-2.5 py-2 pr-8 rounded-lg border border-[#cfd8d0] bg-[#f7f9f7] text-[#17261e] text-xs outline-none focus:border-[#1f6f4a]"
+                                className="w-full px-2 py-1.5 pr-7 rounded border border-[#cfd8d0] bg-[#f7f9f7] text-[#17261e] text-[11px] outline-none focus:border-[#1f6f4a]"
                               />
                               <button
                                 type="button"
                                 aria-pressed={showRvmPassword}
                                 aria-label={showRvmPassword ? "Sembunyikan sandi" : "Lihat sandi"}
                                 onClick={() => setShowRvmPassword(!showRvmPassword)}
-                                className="absolute right-2 text-xs text-[#5d6f64] cursor-pointer"
+                                className="absolute right-1.5 text-[11px] text-[#5d6f64] cursor-pointer"
                               >
                                 {showRvmPassword ? "🙈" : "👁️"}
                               </button>
                             </div>
                             <button
                               type="submit"
-                              className="w-full py-2 rounded-lg bg-[#1f6f4a] text-white text-[11px] font-bold uppercase tracking-wider hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                              className="w-full py-1.5 rounded bg-[#1f6f4a] text-white text-[10px] font-bold uppercase tracking-wider hover:opacity-90 active:scale-[0.98] cursor-pointer"
                             >
-                              {language === "en" ? "CONNECT & SIGN IN →" : "MASUK & HUBUNGKAN →"}
+                              {language === "en" ? "CONNECT & SIGN IN" : "MASUK & HUBUNGKAN"}
                             </button>
                           </form>
-
-                          <div className="text-center text-[10px] text-[#5d6f64] pt-0.5">
-                            {language === "en" ? "No account yet?" : "Belum punya akun?"}{" "}
-                            <Link href="/register" className="font-bold text-[#d97706] hover:underline">
-                              {language === "en" ? "Register" : "Daftar di sini"}
-                            </Link>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -659,19 +652,19 @@ export default function DemoPage() {
                     /* ===== CONNECTED MAIN RVM SCREEN (SETOR, LOG, MISI, IOT BIN) ===== */
                     <>
                       {/* Top Web-Synced Account Bar Inside Machine Screen */}
-                      <div className="bg-[#1f6f4a] text-white px-3 py-2 flex items-center justify-between gap-2">
+                      <div className="bg-[#1f6f4a] text-white px-2.5 py-1.5 flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="text-[8px] font-mono uppercase tracking-wider opacity-80 block">
+                          <span className="text-[7.5px] font-mono uppercase tracking-wider opacity-80 block">
                             WEB-SYNCED ACCOUNT
                           </span>
-                          <div className="text-xs font-extrabold truncate">{user.fullName}</div>
+                          <div className="text-[11px] font-extrabold truncate">{user.fullName}</div>
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0">
                           <div className="text-right">
-                            <div className="text-sm font-extrabold font-mono text-amber-300 tabular-nums leading-tight">
+                            <div className="text-xs font-extrabold font-mono text-amber-300 tabular-nums leading-tight">
                               🪙 {(user.coinBalance || 0).toLocaleString("id-ID")}
                             </div>
-                            <div className="text-[9px] font-mono text-white/80 tabular-nums">
+                            <div className="text-[8.5px] font-mono text-white/80 tabular-nums">
                               ≈ Rp{((user.coinBalance || 0) * COIN_TO_RUPIAH_RATE).toLocaleString("id-ID")}
                             </div>
                           </div>
@@ -679,7 +672,7 @@ export default function DemoPage() {
                             type="button"
                             onClick={handleRvmDisconnect}
                             title={language === "en" ? "Sign out from RVM" : "Keluar dari RVM"}
-                            className="px-2 py-1 rounded bg-white/15 hover:bg-white/25 text-[9px] font-bold text-white cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[8.5px] font-bold text-white cursor-pointer"
                           >
                             {language === "en" ? "Exit" : "Keluar"}
                           </button>
@@ -687,7 +680,7 @@ export default function DemoPage() {
                       </div>
 
                       {/* Interactive Touchscreen Tabs */}
-                      <div className="bg-[#14402c] px-2.5 py-1.5 grid grid-cols-4 gap-1">
+                      <div className="bg-[#14402c] px-2 py-1 grid grid-cols-4 gap-1">
                         {(
                           [
                             { id: "setor", label: "SETOR" },
@@ -700,7 +693,7 @@ export default function DemoPage() {
                             key={tab.id}
                             type="button"
                             onClick={() => setScreenTab(tab.id)}
-                            className={`py-1 rounded text-[9px] font-mono font-bold cursor-pointer transition ${
+                            className={`py-1 rounded text-[8.5px] font-mono font-bold cursor-pointer transition ${
                               screenTab === tab.id
                                 ? "bg-amber-400 text-[#14402c] font-extrabold"
                                 : "bg-white/10 text-white/85 hover:bg-white/20"
@@ -712,36 +705,36 @@ export default function DemoPage() {
                       </div>
 
                       {/* Touchscreen Body */}
-                      <div className="p-3 min-h-[196px] flex flex-col justify-between">
+                      <div className="p-2.5 min-h-[154px] flex flex-col justify-between">
                         {screenTab === "log" ? (
                           /* TAB 2: REAL-TIME SENSOR AUDIT INSIDE RVM SCREEN */
-                          <div className="space-y-2 animate-scale-up">
-                            <div className="flex items-center justify-between border-b border-[#d6e0d7] pb-1.5">
+                          <div className="space-y-1.5 animate-scale-up">
+                            <div className="flex items-center justify-between border-b border-[#d6e0d7] pb-1">
                               <div>
-                                <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-[#d97706] block">
+                                <span className="text-[7.5px] font-mono font-bold uppercase tracking-wider text-[#d97706] block">
                                   REAL-TIME SENSOR AUDIT
                                 </span>
-                                <h2 className="text-xs font-extrabold text-[#17261e]">
+                                <h2 className="text-[11px] font-extrabold text-[#17261e]">
                                   {language === "en" ? "Optical & Scale Log" : "Log Sensor Optik & Timbangan"}
                                 </h2>
                               </div>
-                              <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-[#dcebd9] text-[#1f6f4a]">
+                              <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#dcebd9] text-[#1f6f4a]">
                                 STREAK: {streakCount}
                               </span>
                             </div>
 
                             {sensorLogs.length === 0 ? (
-                              <div className="py-7 text-center text-[10px] font-mono text-[#5d6f64] border-2 border-dashed border-[#cfd8d0] rounded-lg bg-white/60">
+                              <div className="py-5 text-center text-[9.5px] font-mono text-[#5d6f64] border-2 border-dashed border-[#cfd8d0] rounded-lg bg-white/60">
                                 {language === "en"
                                   ? "Waiting for trash input..."
                                   : "Menunggu sampah dimasukkan ke lubang RVM..."}
                               </div>
                             ) : (
-                              <div className="space-y-1.5 max-h-[145px] overflow-y-auto pr-0.5">
+                              <div className="space-y-1 max-h-[118px] overflow-y-auto pr-0.5">
                                 {sensorLogs.map((log) => (
                                   <div
                                     key={log.id}
-                                    className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between gap-2 ${
+                                    className={`px-2 py-1 rounded border text-[9.5px] flex items-center justify-between gap-2 ${
                                       log.status === "accepted"
                                         ? "bg-white border-[#d6e0d7]"
                                         : "bg-red-50 border-red-300 text-red-700"
@@ -749,12 +742,12 @@ export default function DemoPage() {
                                   >
                                     <div className="min-w-0">
                                       <div className="font-bold truncate flex items-center gap-1">
-                                        <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-[#eef3ee] border border-[#d6e0d7]">
+                                        <span className="font-mono text-[8px] px-1 rounded bg-[#eef3ee] border border-[#d6e0d7]">
                                           {log.code}
                                         </span>
                                         <span className="truncate">{log.label}</span>
                                       </div>
-                                      <div className="text-[9px] font-mono text-[#5d6f64]">
+                                      <div className="text-[8.5px] font-mono text-[#5d6f64]">
                                         {log.time} • {log.weight}g
                                       </div>
                                     </div>
@@ -762,9 +755,9 @@ export default function DemoPage() {
                                       {log.status === "accepted" ? (
                                         <span className="text-[#d97706]">+{log.coins} 🪙</span>
                                       ) : log.status === "full" ? (
-                                        <span className="text-[9px]">PENUH</span>
+                                        <span className="text-[8.5px]">PENUH</span>
                                       ) : (
-                                        <span className="text-[9px]">SALAH</span>
+                                        <span className="text-[8.5px]">SALAH</span>
                                       )}
                                     </div>
                                   </div>
@@ -774,20 +767,20 @@ export default function DemoPage() {
                           </div>
                         ) : screenTab === "misi" ? (
                           /* TAB 3: PERSISTENT ECO-MISSION (10 / 10 / 10) */
-                          <div className="space-y-2.5 animate-scale-up">
+                          <div className="space-y-2 animate-scale-up">
                             <div className="flex items-center justify-between">
                               <div>
-                                <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-[#1f6f4a] block">
+                                <span className="text-[7.5px] font-mono font-bold uppercase tracking-wider text-[#1f6f4a] block">
                                   MISI DAUR ULANG
                                 </span>
-                                <h2 className="text-xs font-extrabold text-[#17261e]">
+                                <h2 className="text-[11px] font-extrabold text-[#17261e]">
                                   {language === "en"
                                     ? `Mission Target (+${MISSION_BONUS_COINS} Bonus)`
                                     : `Target Setor (+${MISSION_BONUS_COINS} Koin Bonus)`}
                                 </h2>
                               </div>
                               <span
-                                className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
+                                className={`text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded border ${
                                   missionDone
                                     ? "bg-[#dcebd9] border-[#1f6f4a] text-[#1f6f4a]"
                                     : "bg-amber-100 border-amber-300 text-amber-800"
@@ -797,7 +790,7 @@ export default function DemoPage() {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-3 gap-1.5">
                               {(["can", "snack", "paper"] as TrashCategory[]).map((cat) => {
                                 const val = Math.min(missionCounts[cat] || 0, MISSION_TARGET[cat]);
                                 const tgt = MISSION_TARGET[cat];
@@ -806,17 +799,17 @@ export default function DemoPage() {
                                 return (
                                   <div
                                     key={cat}
-                                    className={`rounded-lg border p-2 text-center space-y-1 ${
+                                    className={`rounded-lg border p-1.5 text-center space-y-1 ${
                                       done ? "bg-[#dcebd9] border-[#1f6f4a]" : "bg-white border-[#d6e0d7]"
                                     }`}
                                   >
-                                    <div className="text-[9px] font-mono font-bold text-[#5d6f64]">
+                                    <div className="text-[8px] font-mono font-bold text-[#5d6f64]">
                                       {cat === "can" ? "KALENG" : cat === "snack" ? "KEMASAN" : "KERTAS"}
                                     </div>
-                                    <div className="text-sm font-extrabold font-mono text-[#17261e]">
+                                    <div className="text-xs font-extrabold font-mono text-[#17261e]">
                                       {val} / {tgt}
                                     </div>
-                                    <div className="w-full h-1.5 rounded-full bg-[#e3e7e3] overflow-hidden">
+                                    <div className="w-full h-1 rounded-full bg-[#e3e7e3] overflow-hidden">
                                       <div
                                         className="h-full bg-[#1f6f4a] transition-all duration-300"
                                         style={{ width: `${pct}%` }}
@@ -827,7 +820,7 @@ export default function DemoPage() {
                               })}
                             </div>
 
-                            <div className="rounded-lg bg-white border border-[#d6e0d7] px-3 py-2 flex items-center justify-between text-[10px] font-mono">
+                            <div className="rounded bg-white border border-[#d6e0d7] px-2.5 py-1.5 flex items-center justify-between text-[9px] font-mono">
                               <span className="text-[#5d6f64] font-bold">
                                 {language === "en" ? "TOTAL PROGRESS" : "TOTAL PROGRES MISI"}
                               </span>
@@ -838,8 +831,8 @@ export default function DemoPage() {
                           </div>
                         ) : screenTab === "iot" ? (
                           /* TAB 4: IOT BIN TELEMETRY INSIDE RVM SCREEN */
-                          <div className="space-y-2 animate-scale-up">
-                            <div className="flex items-center justify-between text-[9px] font-mono font-bold text-[#14402c]">
+                          <div className="space-y-1.5 animate-scale-up">
+                            <div className="flex items-center justify-between text-[8.5px] font-mono font-bold text-[#14402c]">
                               <span>TELEMETRI KOMPARTEMEN</span>
                               <span className="text-[#1f6f4a]">MAX 5.0 kg</span>
                             </div>
@@ -847,14 +840,14 @@ export default function DemoPage() {
                               const currentTotal = storedBinGrams[slot] + binGrams[slot];
                               const pct = Math.min(100, Math.round((currentTotal / MAX_BIN_GRAMS) * 100));
                               return (
-                                <div key={slot} className="bg-white rounded-lg border border-[#d6e0d7] px-2.5 py-1.5">
-                                  <div className="flex justify-between text-[9px] font-mono font-bold">
+                                <div key={slot} className="bg-white rounded border border-[#d6e0d7] px-2 py-1">
+                                  <div className="flex justify-between text-[8.5px] font-mono font-bold">
                                     <span>{getCategoryLabel(slot)}</span>
                                     <span className={pct > 80 ? "text-red-600" : "text-[#1f6f4a]"}>
                                       {currentTotal}g ({pct}%)
                                     </span>
                                   </div>
-                                  <div className="w-full h-1.5 rounded-full bg-[#e3e7e3] mt-1 overflow-hidden">
+                                  <div className="w-full h-1 rounded-full bg-[#e3e7e3] mt-1 overflow-hidden">
                                     <div
                                       className={`h-full transition-all duration-300 ${
                                         pct > 80 ? "bg-red-500" : "bg-[#1f6f4a]"
@@ -868,16 +861,16 @@ export default function DemoPage() {
                             <button
                               type="button"
                               onClick={handleEmptyBins}
-                              className="w-full py-2 rounded-lg bg-[#14402c] text-white font-mono font-bold text-[10px] uppercase tracking-wider hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                              className="w-full py-1.5 rounded bg-[#14402c] text-white font-mono font-bold text-[9px] uppercase tracking-wider hover:opacity-90 active:scale-[0.98] cursor-pointer"
                             >
                               {binPickupNotice ? "✓ BIN DIKOSONGKAN PETUGAS" : "SIMULASI PICK-UP PETUGAS"}
                             </button>
                           </div>
                         ) : depositStep > 0 ? (
                           /* TAB 1: DEPOSIT PROCESSING */
-                          <div className="my-auto py-6 text-center space-y-2.5 animate-scale-up">
-                            <div className="w-8 h-8 mx-auto rounded-full border-[3px] border-[#dcebd9] border-t-[#1f6f4a] animate-spin" />
-                            <p className="text-[11px] font-mono font-bold text-[#1f6f4a]">
+                          <div className="my-auto py-4 text-center space-y-2 animate-scale-up">
+                            <div className="w-7 h-7 mx-auto rounded-full border-[3px] border-[#dcebd9] border-t-[#1f6f4a] animate-spin" />
+                            <p className="text-[10px] font-mono font-bold text-[#1f6f4a]">
                               {depositStep === 1 && "Memverifikasi Sensor Optik..."}
                               {depositStep === 2 && "Menghitung Berat & Combo..."}
                               {depositStep === 3 && "Sinkron ke Dompet Web..."}
@@ -885,53 +878,53 @@ export default function DemoPage() {
                           </div>
                         ) : machineSyncedCoins !== null ? (
                           /* TAB 1: DEPOSIT SUCCESS */
-                          <div className="my-auto py-4 px-3 text-center space-y-2 bg-white rounded-lg border border-[#1f6f4a] animate-scale-up">
-                            <div className="text-[10px] font-mono font-bold text-[#1f6f4a]">
+                          <div className="my-auto py-3 px-2.5 text-center space-y-1.5 bg-white rounded-lg border border-[#1f6f4a] animate-scale-up">
+                            <div className="text-[9.5px] font-mono font-bold text-[#1f6f4a]">
                               ✓ TERKIRIM KE DOMPET WEB
                             </div>
-                            <div className="text-2xl font-extrabold font-mono text-[#d97706]">
+                            <div className="text-xl font-extrabold font-mono text-[#d97706]">
                               +{machineSyncedCoins.coins} KOIN
                             </div>
                             {machineSyncedCoins.missionBonus && (
-                              <div className="text-[10px] font-mono font-bold text-[#1f6f4a]">
+                              <div className="text-[9.5px] font-mono font-bold text-[#1f6f4a]">
                                 ★ Termasuk +{MISSION_BONUS_COINS} Bonus Misi!
                               </div>
                             )}
-                            <div className="flex items-center justify-center gap-3 pt-1">
+                            <div className="flex items-center justify-center gap-3 pt-0.5">
                               <button
                                 type="button"
                                 onClick={() => setMachineSyncedCoins(null)}
-                                className="text-[11px] font-bold text-[#1f6f4a] underline cursor-pointer"
+                                className="text-[10px] font-bold text-[#1f6f4a] underline cursor-pointer"
                               >
                                 Setor Lagi
                               </button>
-                              <Link href="/kiosk" className="text-[11px] font-bold text-[#d97706] underline">
-                                Cairkan di Kios →
+                              <Link href="/kiosk" className="text-[10px] font-bold text-[#d97706] underline">
+                                Cairkan di Kios
                               </Link>
                             </div>
                           </div>
                         ) : (
                           /* TAB 1: MAIN WEIGHING + AI BADGES + COMBO + MISSION MINI PROGRESS */
-                          <div className="space-y-2.5">
+                          <div className="space-y-2">
                             {/* Feature Status Badges */}
                             <div className="flex flex-wrap items-center gap-1">
-                              <span className="px-2 py-0.5 rounded bg-[#dcebd9] border border-[#7fb58f] text-[#14402c] text-[8px] font-mono font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-[#dcebd9] border border-[#7fb58f] text-[#14402c] text-[7.5px] font-mono font-bold">
                                 AI OPTICAL SORT
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[8px] font-mono font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[7.5px] font-mono font-bold">
                                 COMBO {multiplier}x
                               </span>
-                              <span className="px-2 py-0.5 rounded bg-white border border-[#d6e0d7] text-[#5d6f64] text-[8px] font-mono font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-white border border-[#d6e0d7] text-[#5d6f64] text-[7.5px] font-mono font-bold">
                                 IOT BIN READY
                               </span>
-                              <span className="ml-auto px-2 py-0.5 rounded bg-white border border-[#d6e0d7] text-[#1f6f4a] text-[8px] font-mono font-bold">
+                              <span className="ml-auto px-1.5 py-0.5 rounded bg-white border border-[#d6e0d7] text-[#1f6f4a] text-[7.5px] font-mono font-bold">
                                 MISI: {totalMissionProgress}/30
                               </span>
                             </div>
 
                             {/* Live AI Scan Ticker */}
                             <div
-                              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-mono font-bold flex items-center justify-between border ${
+                              className={`rounded px-2 py-1 text-[9px] font-mono font-bold flex items-center justify-between border ${
                                 rejectedSlot
                                   ? "bg-red-50 border-red-300 text-red-700"
                                   : "bg-white border-[#d6e0d7] text-[#14402c]"
@@ -940,34 +933,34 @@ export default function DemoPage() {
                               <span className="truncate">
                                 {lastScanText || "DRAG SAMPAH KE LUBANG SESUAI JENIS"}
                               </span>
-                              <span className="shrink-0 ml-1 text-[9px] text-[#5d6f64]">
+                              <span className="shrink-0 ml-1 text-[8px] text-[#5d6f64]">
                                 STREAK {streakCount}
                               </span>
                             </div>
 
-                            {/* 3 Telemetry Metrics (BERAT, COMBO, KOIN - No CO2) */}
-                            <div className="grid grid-cols-3 gap-2">
-                              <div className="rounded-lg bg-white border border-[#d6e0d7] p-2 text-center">
-                                <div className="text-[8px] font-mono font-bold text-[#5d6f64]">BERAT</div>
+                            {/* 3 Telemetry Metrics (BERAT, COMBO, KOIN) */}
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <div className="rounded bg-white border border-[#d6e0d7] p-1.5 text-center">
+                                <div className="text-[7.5px] font-mono font-bold text-[#5d6f64]">BERAT</div>
                                 <div
-                                  className={`text-base font-extrabold font-mono tabular-nums text-[#17261e] ${
+                                  className={`text-sm font-extrabold font-mono tabular-nums text-[#17261e] ${
                                     coinAnimating ? "animate-weight-bounce" : ""
                                   }`}
                                 >
                                   {(totalGrams / 1000).toFixed(2)}
-                                  <span className="text-[10px]">kg</span>
+                                  <span className="text-[9px]">kg</span>
                                 </div>
                               </div>
-                              <div className="rounded-lg bg-white border border-[#d6e0d7] p-2 text-center">
-                                <div className="text-[8px] font-mono font-bold text-[#5d6f64]">COMBO</div>
-                                <div className="text-base font-extrabold font-mono tabular-nums text-[#1f6f4a]">
+                              <div className="rounded bg-white border border-[#d6e0d7] p-1.5 text-center">
+                                <div className="text-[7.5px] font-mono font-bold text-[#5d6f64]">COMBO</div>
+                                <div className="text-sm font-extrabold font-mono tabular-nums text-[#1f6f4a]">
                                   {multiplier}x
                                 </div>
                               </div>
-                              <div className="rounded-lg bg-white border border-[#d6e0d7] p-2 text-center">
-                                <div className="text-[8px] font-mono font-bold text-[#5d6f64]">KOIN</div>
+                              <div className="rounded bg-white border border-[#d6e0d7] p-1.5 text-center">
+                                <div className="text-[7.5px] font-mono font-bold text-[#5d6f64]">KOIN</div>
                                 <div
-                                  className={`text-base font-extrabold font-mono tabular-nums text-[#d97706] ${
+                                  className={`text-sm font-extrabold font-mono tabular-nums text-[#d97706] ${
                                     coinAnimating ? "animate-coin-pop" : ""
                                   }`}
                                 >
@@ -980,9 +973,9 @@ export default function DemoPage() {
                               type="button"
                               onClick={handleSetor}
                               disabled={totalGrams <= 0}
-                              className="w-full py-2.5 rounded-lg bg-[#1f6f4a] text-white font-bold text-[11px] uppercase tracking-wider cursor-pointer disabled:opacity-40 active:scale-[0.98] flex items-center justify-center gap-1.5"
+                              className="w-full py-2 rounded bg-[#1f6f4a] text-white font-bold text-[10px] uppercase tracking-wider cursor-pointer disabled:opacity-40 active:scale-[0.98] flex items-center justify-center gap-1.5"
                             >
-                              <CoinEmblem size={14} />
+                              <CoinEmblem size={13} />
                               <span>
                                 {language === "en" ? "SEND COINS TO WALLET" : "KIRIM KOIN KE AKUN"}
                               </span>
@@ -996,16 +989,16 @@ export default function DemoPage() {
               </div>
 
               {/* Tiny Optical Lens */}
-              <div className="flex justify-center mt-2">
-                <div className="w-7 h-7 rounded bg-[#141a17] border border-[#8fa096] flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 rounded-xs bg-[#4ca87a]/85 animate-pulse" />
+              <div className="flex justify-center mt-1.5">
+                <div className="w-6 h-6 rounded bg-[#141a17] border border-[#8fa096] flex items-center justify-center">
+                  <div className="w-2 h-2 rounded-xs bg-[#4ca87a]/85 animate-pulse" />
                 </div>
               </div>
             </div>
 
             {/* 3. THREE REALISTIC INTAKE HOLES */}
-            <div className={`px-4 pt-1 pb-4 transition-opacity ${!isMachineReady ? "opacity-60" : "opacity-100"}`}>
-              <div className="grid grid-cols-3 gap-3 items-start">
+            <div className={`px-3 pt-1 pb-3 transition-opacity ${!isMachineReady ? "opacity-60" : "opacity-100"}`}>
+              <div className="grid grid-cols-3 gap-2.5 items-start">
                 {(["can", "snack", "paper"] as TrashCategory[]).map((slot) => {
                   const isHover = isMachineReady && hoverSlot === slot;
                   const isCrushing = crushingSlot === slot;
@@ -1019,7 +1012,7 @@ export default function DemoPage() {
                     <div
                       key={slot}
                       data-slot={slot}
-                      className={`rounded-xl p-1.5 flex flex-col items-center text-center transition-all ${
+                      className={`rounded-xl p-1 flex flex-col items-center text-center transition-all ${
                         isRejected
                           ? "bg-red-100 ring-2 ring-red-500 scale-[0.97]"
                           : isHover
@@ -1030,7 +1023,7 @@ export default function DemoPage() {
                       {isPaperSlot ? (
                         <div
                           data-slot={slot}
-                          className={`relative w-full h-16 rounded-lg border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                          className={`relative w-full h-14 rounded-lg border-[3px] flex items-center justify-center transition-all overflow-hidden ${
                             isRejected
                               ? "border-red-500 bg-[#1a0505] shadow-[inset_0_6px_12px_rgba(0,0,0,0.95)]"
                               : isHover
@@ -1040,21 +1033,21 @@ export default function DemoPage() {
                         >
                           <div
                             data-slot={slot}
-                            className="w-4/5 h-3 rounded-full bg-black border border-[#4ca87a]/40 pointer-events-none"
+                            className="w-4/5 h-2.5 rounded-full bg-black border border-[#4ca87a]/40 pointer-events-none"
                           />
                           {isCrushing && (
                             <div className="absolute inset-x-0 h-0.5 bg-[#4ca87a] shadow-[0_0_8px_#4ca87a] animate-scan-beam z-20 pointer-events-none" />
                           )}
                           {isCrushing && (
                             <div className="absolute z-10 pointer-events-none animate-crush-squash">
-                              <TrashGraphic variant={crushingVariant} className="w-11 h-11" />
+                              <TrashGraphic variant={crushingVariant} className="w-9 h-9" />
                             </div>
                           )}
                         </div>
                       ) : (
                         <div
                           data-slot={slot}
-                          className={`relative w-16 h-16 rounded-full border-[3px] flex items-center justify-center transition-all overflow-hidden ${
+                          className={`relative w-14 h-14 rounded-full border-[3px] flex items-center justify-center transition-all overflow-hidden ${
                             isRejected
                               ? "border-red-500 bg-[#1a0505] shadow-[inset_0_8px_14px_rgba(0,0,0,0.95)]"
                               : isHover
@@ -1067,25 +1060,25 @@ export default function DemoPage() {
                           )}
                           {isCrushing && (
                             <div className="absolute z-10 pointer-events-none animate-crush-squash">
-                              <TrashGraphic variant={crushingVariant} className="w-11 h-11" />
+                              <TrashGraphic variant={crushingVariant} className="w-9 h-9" />
                             </div>
                           )}
                         </div>
                       )}
 
-                      <div className="mt-1.5 text-[10px] font-extrabold text-[#17261e]">
+                      <div className="mt-1 text-[9px] font-extrabold text-[#17261e]">
                         {getCategoryLabel(slot)}
                       </div>
 
                       {/* Crusher Gears */}
-                      <div className="mt-1 w-full h-5 rounded border border-[#cfd8d0] bg-[#142019] flex items-center justify-center gap-1.5 overflow-hidden">
+                      <div className="mt-1 w-full h-4 rounded border border-[#cfd8d0] bg-[#142019] flex items-center justify-center gap-1.5 overflow-hidden">
                         <CrusherGear
-                          className={`w-3.5 h-3.5 text-[#6fa382] ${
+                          className={`w-3 h-3 text-[#6fa382] ${
                             isCrushing ? "animate-crush-spin text-amber-300" : ""
                           }`}
                         />
                         <CrusherGear
-                          className={`w-3.5 h-3.5 text-[#4ca87a] ${
+                          className={`w-3 h-3 text-[#4ca87a] ${
                             isCrushing ? "animate-crush-spin-rev text-amber-300" : ""
                           }`}
                         />
@@ -1108,13 +1101,13 @@ export default function DemoPage() {
             </div>
 
             {/* 4. STAINLESS BASE */}
-            <div className="h-5 bg-gradient-to-b from-[#d1d5db] to-[#9ca3af] border-t-2 border-[#6b7280]" />
+            <div className="h-4 bg-gradient-to-b from-[#d1d5db] to-[#9ca3af] border-t-2 border-[#6b7280]" />
           </div>
 
           {/* Machine Feet */}
-          <div className="mx-10 flex justify-between">
-            <div className="w-8 h-2.5 bg-[#374151] rounded-b" />
-            <div className="w-8 h-2.5 bg-[#374151] rounded-b" />
+          <div className="mx-9 flex justify-between">
+            <div className="w-7 h-2 bg-[#374151] rounded-b" />
+            <div className="w-7 h-2 bg-[#374151] rounded-b" />
           </div>
         </div>
 
