@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --st-bg: #f6f1e4;
   --st-bg-alt: #ece4cf;
   --st-card: #ffffff;
@@ -16,24 +17,26 @@
   --st-shadow: #14402c;
   --st-navbar: #1f6f4a;
   --st-footer: #14402c;
+  accent-color: var(--st-primary);
 }
 
 html.dark {
-  --st-bg: #0f1a14;
-  --st-bg-alt: #16261d;
-  --st-card: #192b21;
-  --st-primary: #2a8c5e;
-  --st-dark: #2f7a56;
-  --st-light: #8ac49b;
-  --st-pale: #1e3a2b;
-  --st-text: #f3efe4;
-  --st-text-muted: #9eb5a6;
-  --st-amber: #f59e0b;
-  --st-amber-light: #3b2808;
-  --st-border-muted: #284234;
-  --st-shadow: #060b08;
-  --st-navbar: #13291e;
-  --st-footer: #0b140f;
+  color-scheme: dark;
+  --st-bg: #121513;
+  --st-bg-alt: #181c1a;
+  --st-card: #1e2320;
+  --st-primary: #2b7a55;
+  --st-dark: #333f38;
+  --st-light: #6fa382;
+  --st-pale: #1b2c23;
+  --st-text: #f0ece1;
+  --st-text-muted: #9ea9a2;
+  --st-amber: #e69b28;
+  --st-amber-light: #2e2412;
+  --st-border-muted: #2b322d;
+  --st-shadow: #070908;
+  --st-navbar: #151f19;
+  --st-footer: #0d110f;
 }
 
 @theme inline {
@@ -84,8 +87,8 @@ body {
 
 html.dark .bg-live-grid {
   background-image:
-    linear-gradient(to right, rgba(138, 196, 155, 0.12) 1.5px, transparent 1.5px),
-    linear-gradient(to bottom, rgba(138, 196, 155, 0.12) 1.5px, transparent 1.5px);
+    linear-gradient(to right, rgba(160, 175, 165, 0.055) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(160, 175, 165, 0.055) 1.5px, transparent 1.5px);
 }
 
 .animate-bg-float {

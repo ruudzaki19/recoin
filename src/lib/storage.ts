@@ -54,17 +54,24 @@ export interface RedeemTransaction {
   createdAt: string;
 }
 
+export interface MissionCounts {
+  can: number;
+  snack: number;
+  paper: number;
+}
+
 export interface UserAccount {
   id: string;
   fullName: string;
   email: string;
   password?: string;
   phone: string;
-  ewalletType: string;
+  ewalletType?: string;
   coinBalance: number;
   totalCoinsEarned: number;
   totalRupiahWithdrawn: number;
   totalGrams: number;
+  missionCounts?: MissionCounts;
   avatarUrl?: string;
   createdAt: string;
 }
@@ -90,11 +97,12 @@ export function getStoredUsers(): UserAccount[] {
       email: "ruud@recoin.id",
       password: "password123",
       phone: "081234567890",
-      ewalletType: "GoPay",
+      ewalletType: "",
       coinBalance: 2500,
       totalCoinsEarned: 2500,
       totalRupiahWithdrawn: 0,
       totalGrams: 5000,
+      missionCounts: { can: 0, snack: 0, paper: 0 },
       createdAt: "16 September 2026",
     };
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify([defaultUser]));
@@ -131,24 +139,42 @@ export function setActiveUser(user: UserAccount | null) {
   broadcastUserChange();
 }
 
+function normalizePhone(phone: string): string {
+  return phone.replace(/[\s\-()]/g, "").trim();
+}
+
 export function registerUser(newUser: UserAccount): { success: boolean; message: string } {
   const users = getStoredUsers();
-  if (users.some((u) => u.email.toLowerCase() === newUser.email.toLowerCase())) {
+  if (users.some((u) => u.email.toLowerCase() === newUser.email.trim().toLowerCase())) {
     return { success: false, message: "Email sudah terdaftar. Gunakan email lain." };
   }
-  users.push(newUser);
+  const cleanPhone = normalizePhone(newUser.phone);
+  if (cleanPhone && users.some((u) => normalizePhone(u.phone) === cleanPhone)) {
+    return { success: false, message: "Nomor HP sudah terdaftar. Gunakan nomor lain." };
+  }
+  const userToSave: UserAccount = {
+    ...newUser,
+    email: newUser.email.trim(),
+    phone: newUser.phone.trim(),
+    missionCounts: newUser.missionCounts || { can: 0, snack: 0, paper: 0 },
+  };
+  users.push(userToSave);
   localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
-  setActiveUser(newUser);
+  setActiveUser(userToSave);
   return { success: true, message: "Pendaftaran berhasil!" };
 }
 
-export function loginUser(email: string, pass: string): { success: boolean; message: string } {
+export function loginUser(identifier: string, pass: string): { success: boolean; message: string } {
   const users = getStoredUsers();
-  const matched = users.find(
-    (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === pass
-  );
+  const cleanId = identifier.trim().toLowerCase();
+  const cleanPhone = normalizePhone(identifier);
+  const matched = users.find((u) => {
+    const emailMatch = u.email.toLowerCase() === cleanId;
+    const phoneMatch = cleanPhone.length > 0 && normalizePhone(u.phone) === cleanPhone;
+    return (emailMatch || phoneMatch) && u.password === pass;
+  });
   if (!matched) {
-    return { success: false, message: "Email atau kata sandi tidak cocok." };
+    return { success: false, message: "Email/No. HP atau kata sandi tidak cocok." };
   }
   setActiveUser(matched);
   return { success: true, message: "Login berhasil!" };

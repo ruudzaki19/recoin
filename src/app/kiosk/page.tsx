@@ -13,7 +13,6 @@ import {
 } from "@/lib/storage";
 import { useLanguage } from "@/lib/language";
 import {
-  ScaleEmblem,
   CoinEmblem,
   WalletPayoutEmblem,
 } from "@/components/Emblems";
@@ -130,7 +129,7 @@ export default function KioskPage() {
     <div className="min-h-screen py-7 sm:py-10 px-4 sm:px-6 text-st-text">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-st-dark/15 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-st-dark/25 pb-4">
           <div>
             <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-st-amber block">
               RECOIN WEB EXCHANGE
@@ -139,13 +138,6 @@ export default function KioskPage() {
               {language === "en" ? "Kiosk & E-Wallet Exchange" : "Kios & Penukaran E-Wallet"}
             </h1>
           </div>
-          <Link
-            href="/demo"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-st-primary text-white text-xs font-bold uppercase tracking-wider border-2 border-st-dark st-shadow-sm hover:opacity-90 active:scale-95"
-          >
-            <ScaleEmblem size={15} />
-            <span>{language === "en" ? "Open RVM Machine Demo →" : "Buka Demo Mesin RVM →"}</span>
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">

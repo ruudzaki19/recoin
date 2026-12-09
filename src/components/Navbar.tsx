@@ -14,8 +14,13 @@ export default function Navbar() {
   const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [user, setUser] = useState<UserAccount | null>(null);
-  const [profileDropdown, setProfileDropdown] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownPath, setProfileDropdownPath] = useState<string | null>(null);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
+
+  const profileDropdown = profileDropdownPath === pathname;
+  const mobileMenuOpen = mobileMenuPath === pathname;
+  const setProfileDropdown = (open: boolean) => setProfileDropdownPath(open ? pathname : null);
+  const setMobileMenuOpen = (open: boolean) => setMobileMenuPath(open ? pathname : null);
 
   useEffect(() => {
     const syncUser = () => setUser(getActiveUser());
@@ -26,11 +31,6 @@ export default function Navbar() {
       window.removeEventListener("recoin_user_updated", syncUser);
       window.removeEventListener("storage", syncUser);
     };
-  }, [pathname]);
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setProfileDropdown(false);
   }, [pathname]);
 
   const handleLogout = () => {
@@ -54,17 +54,17 @@ export default function Navbar() {
       className="sticky top-0 z-50 w-full border-b-2 border-st-dark"
       style={{ backgroundColor: "var(--st-navbar)" }}
     >
-      <div className="w-full px-3 sm:px-6 h-16 flex items-center justify-between">
+      <div className="w-full px-3 sm:px-6 h-16 sm:h-[76px] flex items-center justify-between gap-2">
         {/* LOGO */}
         <Link href="/" className="flex items-center group shrink-0 active:opacity-75">
-          <div className="relative h-10 sm:h-14 w-28 sm:w-48 flex items-center justify-start overflow-visible">
+          <div className="relative h-14 sm:h-16 w-40 sm:w-52 overflow-hidden flex items-center justify-start">
             <Image
               src="/logo-recoin.png"
               alt="RECOIN Logo"
-              width={420}
-              height={140}
+              width={480}
+              height={480}
               priority
-              className="object-contain w-auto h-10 sm:h-14 scale-110 sm:scale-150 origin-left group-hover:scale-[1.55] transition-transform duration-200"
+              className="w-52 h-52 sm:w-64 sm:h-64 -ml-7 sm:-ml-9 translate-y-[2%] max-w-none shrink-0 object-contain group-hover:scale-105 transition-transform duration-200"
             />
           </div>
         </Link>
@@ -143,12 +143,12 @@ export default function Navbar() {
 
                   <div className="space-y-1.5 mb-3">
                     <Link
-                      href="/kiosk"
+                      href="/profile#history"
                       onClick={() => setProfileDropdown(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-st-amber-light border-st-amber/40 text-st-amber hover:opacity-90 active:scale-[0.98]"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-st-pale border-st-primary/35 text-st-primary hover:opacity-90 active:scale-[0.98]"
                     >
-                      <span>💸</span>
-                      <span>{t.navWithdrawAction}</span>
+                      <span>📜</span>
+                      <span>{t.navHistoryAction}</span>
                     </Link>
                     <Link
                       href="/profile"
@@ -255,15 +255,15 @@ export default function Navbar() {
           {user ? (
             <div className="space-y-2 pt-1">
               <Link
-                href="/kiosk"
-                className="block text-center py-3 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm bg-st-amber text-white active:scale-[0.98]"
+                href="/profile#history"
+                className="block text-center py-3 text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm bg-st-primary text-white active:scale-[0.98]"
               >
-                {t.navWithdrawAction}
+                {t.navHistoryAction}
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full py-2.5 text-xs font-semibold rounded-lg border-2 border-red-300 text-red-600 bg-red-500/10 cursor-pointer active:scale-[0.98]"
+                className="w-full py-2.5 text-xs font-semibold rounded-lg border-2 border-red-400/50 text-red-500 bg-red-500/10 cursor-pointer active:scale-[0.98]"
               >
                 {t.navLogout}
               </button>

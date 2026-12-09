@@ -15,7 +15,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
-  const [ewallet, setEwallet] = useState("GoPay");
   const [errorMsg, setErrorMsg] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -37,7 +36,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         setErrorMsg(res.message);
       }
     } else {
-      if (!fullName || !phone) {
+      if (!fullName.trim() || !phone.trim()) {
         setIsLoading(false);
         setErrorMsg("Nama lengkap dan nomor HP wajib diisi.");
         return;
@@ -45,16 +44,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
 
       const res = registerUser({
         id: "REC-" + Date.now().toString(36).toUpperCase(),
-        fullName,
-        email,
+        fullName: fullName.trim(),
+        email: email.trim(),
         password,
-        phone,
-        ewalletType: ewallet,
+        phone: phone.trim(),
         coinBalance: 0,
         totalCoinsEarned: 0,
         totalRupiahWithdrawn: 0,
         totalGrams: 0,
-        createdAt: new Date().toLocaleDateString("id-ID"),
+        missionCounts: { can: 0, snack: 0, paper: 0 },
+        createdAt: new Date().toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
       });
 
       setIsLoading(false);
@@ -74,6 +77,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         <button
           type="button"
           onClick={onClose}
+          aria-label="Tutup"
           className="absolute right-4 top-4 text-sm p-1 transition opacity-70 hover:opacity-100 cursor-pointer"
         >
           ✕
@@ -85,13 +89,16 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           </h2>
           <p className="text-xs mt-1 text-st-text-muted">
             {mode === "login"
-              ? "Masuk untuk melanjutkan transaksi setoran atau penarikan."
+              ? "Masuk dengan Email atau Nomor HP untuk melanjutkan transaksi."
               : "Buat akun untuk mengumpulkan koin dari sampah daur ulang."}
           </p>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg border-2 border-red-300 text-xs text-center font-medium bg-red-50 text-red-700">
+          <div
+            role="alert"
+            className="mb-4 p-3 rounded-lg border-2 border-red-400/50 text-xs text-center font-medium bg-red-500/10 text-red-500"
+          >
             ⚠️ {errorMsg}
           </div>
         )}
@@ -99,96 +106,99 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "register" && (
             <div>
-              <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
+              <label
+                htmlFor="modal-fullname"
+                className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted"
+              >
                 Nama Lengkap
               </label>
               <input
+                id="modal-fullname"
+                name="fullName"
                 type="text"
                 required
+                autoComplete="name"
                 placeholder="Nama lengkap"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
+                className="w-full px-3.5 py-2.5 rounded-lg border-2 border-st-border-muted text-base sm:text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
               />
             </div>
           )}
 
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-              Email
+            <label
+              htmlFor="modal-identifier"
+              className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted"
+            >
+              {mode === "login" ? "Email atau Nomor HP" : "Email"}
             </label>
             <input
-              type="email"
+              id="modal-identifier"
+              name="identifier"
+              type={mode === "login" ? "text" : "email"}
               required
-              placeholder="nama@email.com"
+              autoComplete={mode === "login" ? "username" : "email"}
+              spellCheck={false}
+              placeholder={mode === "login" ? "nama@email.com atau 08xxxxxxxxxx" : "nama@email.com"}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-              Kata Sandi
-            </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
+              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-st-border-muted text-base sm:text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
             />
           </div>
 
           {mode === "register" && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-                  Nomor HP
-                </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="08xxxxxxx"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border-2 border-gray-200 text-sm font-mono outline-none focus:border-st-primary bg-st-cream text-st-text"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted">
-                  E-Wallet
-                </label>
-                <select
-                  value={ewallet}
-                  onChange={(e) => setEwallet(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border-2 border-gray-200 text-sm outline-none cursor-pointer focus:border-st-primary bg-st-cream text-st-text"
-                >
-                  <option value="GoPay">GoPay</option>
-                  <option value="DANA">DANA</option>
-                  <option value="OVO">OVO</option>
-                  <option value="ShopeePay">ShopeePay</option>
-                </select>
-              </div>
+            <div>
+              <label
+                htmlFor="modal-phone"
+                className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted"
+              >
+                Nomor HP
+              </label>
+              <input
+                id="modal-phone"
+                name="phone"
+                type="tel"
+                required
+                autoComplete="tel"
+                placeholder="08xxxxxxx"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border-2 border-st-border-muted text-base sm:text-sm font-mono outline-none focus:border-st-primary bg-st-cream text-st-text"
+              />
             </div>
           )}
+
+          <div>
+            <label
+              htmlFor="modal-password"
+              className="text-[11px] font-semibold uppercase tracking-wider block mb-1 text-st-text-muted"
+            >
+              Kata Sandi
+            </label>
+            <input
+              id="modal-password"
+              name="password"
+              type="password"
+              required
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border-2 border-st-border-muted text-base sm:text-sm outline-none focus:border-st-primary bg-st-cream text-st-text"
+            />
+          </div>
 
           <button
             type="submit"
             disabled={isLoading}
             className="w-full mt-2 py-3 rounded-lg font-bold text-xs uppercase tracking-wider text-white transition shadow-sm cursor-pointer disabled:opacity-50 bg-st-primary border-2 border-st-dark active:scale-[0.98]"
           >
-            {isLoading
-              ? "Memproses..."
-              : mode === "login"
-              ? "Masuk Sekarang"
-              : "Daftar Akun"}
+            {isLoading ? "Memproses..." : mode === "login" ? "Masuk Sekarang" : "Daftar Akun"}
           </button>
         </form>
 
-        <div className="mt-4 pt-3 border-t border-gray-200 text-center text-xs text-st-text-muted">
+        <div className="mt-4 pt-3 border-t border-st-border-muted text-center text-xs text-st-text-muted">
           {mode === "login" ? (
             <span>
               Belum punya akun?{" "}

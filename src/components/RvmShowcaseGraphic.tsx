@@ -25,18 +25,16 @@ export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraph
           <div className="relative rounded-2xl border-[3px] border-[#b7c2bb] bg-[#f7f7f4] text-[#17261e] shadow-[5px_6px_0px_0px_var(--st-shadow)] overflow-hidden">
             {/* Top Logo Strip */}
             <div className="bg-white border-b border-[#e5e9e6] px-3 py-1.5 flex items-center justify-between">
-              <div className="w-16">
+              <div className="w-20 h-6 overflow-hidden flex items-center justify-start">
                 <Image
                   src="/logo-recoin.png"
                   alt="RECOIN"
-                  width={160}
-                  height={56}
-                  className="w-full h-auto object-contain brightness-90 contrast-125"
+                  width={180}
+                  height={180}
+                  className="w-20 h-20 max-w-none shrink-0 object-contain brightness-95 contrast-115"
                 />
               </div>
-              <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#dcebd9] text-[#14402c]">
-                RVM-01
-              </span>
+              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
             </div>
 
             {/* Glowing Touchscreen */}
@@ -61,23 +59,23 @@ export default function RvmShowcaseGraphic({ language = "id" }: RvmShowcaseGraph
               </div>
             </div>
 
-            {/* 3 Glowing Intake Chutes */}
+            {/* 3 Clean Intake Chutes */}
             <div className="px-3 py-2 grid grid-cols-3 gap-2 items-center justify-items-center">
-              <div className="w-9 h-9 rounded-full border-2 border-[#34d399] bg-[#07150d] shadow-[0_0_8px_rgba(52,211,153,0.45)] flex items-center justify-center">
-                <span className="w-2 h-2 rounded-full bg-emerald-400/70 animate-pulse" />
+              <div className="w-9 h-9 rounded-full border-2 border-[#2a8c5e] bg-[#0d1712] shadow-[inset_0_4px_8px_rgba(0,0,0,0.85)] flex items-center justify-center">
+                <span className="w-2 h-2 rounded-full bg-[#4ca87a]/80 animate-pulse" />
               </div>
-              <div className="w-9 h-9 rounded-full border-2 border-[#34d399] bg-[#07150d] shadow-[0_0_8px_rgba(52,211,153,0.45)] flex items-center justify-center">
-                <span className="w-2 h-2 rounded-full bg-amber-400/70 animate-pulse" />
+              <div className="w-9 h-9 rounded-full border-2 border-[#2a8c5e] bg-[#0d1712] shadow-[inset_0_4px_8px_rgba(0,0,0,0.85)] flex items-center justify-center">
+                <span className="w-2 h-2 rounded-full bg-amber-400/80 animate-pulse" />
               </div>
-              <div className="w-11 h-9 rounded-md border-2 border-[#34d399] bg-[#07150d] shadow-[0_0_8px_rgba(52,211,153,0.45)] flex items-center justify-center">
-                <div className="w-7 h-1.5 rounded-full bg-black border border-emerald-400/50" />
+              <div className="w-11 h-9 rounded-md border-2 border-[#2a8c5e] bg-[#0d1712] shadow-[inset_0_4px_8px_rgba(0,0,0,0.85)] flex items-center justify-center">
+                <div className="w-7 h-1.5 rounded-full bg-black border border-[#4ca87a]/50" />
               </div>
             </div>
 
             {/* Mini Crusher Window */}
-            <div className="mx-3 mb-2.5 h-5 rounded border border-[#cfd8d0] bg-[#12261b] flex items-center justify-around px-2">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-emerald-400 animate-splash-spin" />
-              <span className="text-[8px] font-mono font-bold text-emerald-300 tracking-wider">AUTO CRUSHER</span>
+            <div className="mx-3 mb-2.5 h-5 rounded border border-[#cfd8d0] bg-[#142019] flex items-center justify-around px-2">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-[#6fa382] animate-splash-spin" />
+              <span className="text-[8px] font-mono font-bold text-[#a3c7b0] tracking-wider">AUTO CRUSHER</span>
               <span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-amber-400 animate-splash-spin-rev" />
             </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 export type ThemeMode = "dark" | "light";
 
@@ -16,37 +16,50 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
 });
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("light");
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("recoin_theme_changed", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("recoin_theme_changed", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
 
-  const applyTheme = (mode: ThemeMode) => {
+function getThemeSnapshot(): ThemeMode {
+  const saved = localStorage.getItem("recoin_theme");
+  return saved === "dark" || saved === "light" ? saved : "light";
+}
+
+function getThemeServerSnapshot(): ThemeMode {
+  return "light";
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
+
+  useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute("data-theme", mode);
-    if (mode === "dark") {
+    root.setAttribute("data-theme", theme);
+    if (theme === "dark") {
       root.classList.add("dark");
       root.classList.remove("light");
     } else {
       root.classList.add("light");
       root.classList.remove("dark");
     }
-  };
-
-  useEffect(() => {
-    const saved = localStorage.getItem("recoin_theme") as ThemeMode;
-    const initial = saved === "dark" || saved === "light" ? saved : "light";
-    setThemeState(initial);
-    applyTheme(initial);
-  }, []);
+  }, [theme]);
 
   const setTheme = (mode: ThemeMode) => {
-    setThemeState(mode);
     localStorage.setItem("recoin_theme", mode);
-    applyTheme(mode);
+    window.dispatchEvent(new Event("recoin_theme_changed"));
   };
 
   const toggleTheme = () => {
-    const nextMode = theme === "dark" ? "light" : "dark";
-    setTheme(nextMode);
+    setTheme(theme === "dark" ? "light" : "dark");
   };
 
   return (

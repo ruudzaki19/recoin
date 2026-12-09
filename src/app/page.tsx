@@ -75,8 +75,8 @@ export default function HomePage() {
     },
     {
       badge: "ECO MISSION",
-      title: language === "en" ? "Daily Bonus & CO₂" : "Misi Harian & Jejak CO₂",
-      desc: language === "en" ? "Earn +50 bonus coins & track CO₂ saved." : "Bonus +50 koin & kalkulator penghematan CO₂.",
+      title: language === "en" ? "Daily Bonus Mission" : "Misi Harian & Bonus",
+      desc: language === "en" ? "Complete daily recycling targets for +50 bonus coins." : "Selesaikan target setor harian & raih bonus +50 koin.",
     },
     {
       badge: "ZERO PAPER",
@@ -104,11 +104,6 @@ export default function HomePage() {
         </div>
 
         <div className="max-w-4xl mx-auto text-center space-y-5 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border-2 border-st-dark bg-st-card text-[11px] font-mono font-bold st-shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>SMART REVERSE VENDING MACHINE • RECOIN</span>
-          </div>
-
           <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight text-st-text">
             {t.heroTitle1} <br />
             <span className="text-st-amber">{t.heroTitleHighlight}</span>

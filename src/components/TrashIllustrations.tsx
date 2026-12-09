@@ -20,7 +20,6 @@ export interface TrashVariantMeta {
   labelId: string;
   labelEn: string;
   weightRange: [number, number];
-  co2PerGram: number; // grams of CO2 saved per gram of material
 }
 
 export const TRASH_VARIANTS: TrashVariantMeta[] = [
@@ -32,7 +31,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kaleng Coca-Cola",
     labelEn: "Coca-Cola Can",
     weightRange: [14, 22],
-    co2PerGram: 8.5,
   },
   {
     id: "can-pepsi",
@@ -41,7 +39,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kaleng Pepsi",
     labelEn: "Pepsi Can",
     weightRange: [15, 24],
-    co2PerGram: 8.5,
   },
   {
     id: "can-sprite",
@@ -50,7 +47,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kaleng Sprite",
     labelEn: "Sprite Can",
     weightRange: [12, 19],
-    co2PerGram: 8.5,
   },
   // 3 Bentuk Kemasan Real Brand
   {
@@ -60,7 +56,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kemasan Beng-Beng",
     labelEn: "Beng-Beng Wrapper",
     weightRange: [8, 14],
-    co2PerGram: 3.1,
   },
   {
     id: "snack-oreo",
@@ -69,7 +64,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kemasan Oreo",
     labelEn: "Oreo Pack",
     weightRange: [9, 16],
-    co2PerGram: 3.1,
   },
   {
     id: "snack-chitato",
@@ -78,7 +72,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kemasan Chitato",
     labelEn: "Chitato Pouch",
     weightRange: [10, 18],
-    co2PerGram: 3.1,
   },
   // 1 Bentuk Kertas
   {
@@ -88,7 +81,6 @@ export const TRASH_VARIANTS: TrashVariantMeta[] = [
     labelId: "Kertas & Lembaran",
     labelEn: "Paper & Sheets",
     weightRange: [12, 26],
-    co2PerGram: 2.4,
   },
 ];
 

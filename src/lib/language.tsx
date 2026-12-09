@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useSyncExternalStore } from "react";
 
 export type Language = "id" | "en";
 
@@ -17,7 +17,7 @@ export interface Translations {
   navConnectedAccount: string;
   navWalletTitle: string;
   navCoinBalance: string;
-  navWithdrawAction: string;
+  navHistoryAction: string;
   navManageProfile: string;
 
   // Hero Section
@@ -121,7 +121,7 @@ const dictionaries: Record<Language, Translations> = {
     navConnectedAccount: "Akun Terhubung",
     navWalletTitle: "Dompet RECOIN",
     navCoinBalance: "Saldo Koin:",
-    navWithdrawAction: "Tukar Koin ke E-Wallet",
+    navHistoryAction: "Riwayat Setor & Tarik",
     navManageProfile: "Kelola Profil Akun",
 
     heroBadge: "Reverse Vending Machine Berbasis Koin Presisi",
@@ -218,7 +218,7 @@ const dictionaries: Record<Language, Translations> = {
     navConnectedAccount: "Connected Account",
     navWalletTitle: "RECOIN Wallet",
     navCoinBalance: "Coin Balance:",
-    navWithdrawAction: "Redeem Coins to E-Wallet",
+    navHistoryAction: "Deposit & Payout History",
     navManageProfile: "Manage Account Profile",
 
     heroBadge: "Precision Coin-Based Reverse Vending Machine",
@@ -319,18 +319,32 @@ const LanguageContext = createContext<LanguageContextType>({
   t: dictionaries.id,
 });
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("id");
+function subscribeLang(callback: () => void) {
+  window.addEventListener("recoin_lang_changed", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("recoin_lang_changed", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
 
-  useEffect(() => {
-    const saved = localStorage.getItem("recoin_lang") as Language;
-    if (saved === "id" || saved === "en") {
-      setLanguageState(saved);
-    }
-  }, []);
+function getLangSnapshot(): Language {
+  const saved = localStorage.getItem("recoin_lang");
+  return saved === "id" || saved === "en" ? saved : "id";
+}
+
+function getLangServerSnapshot(): Language {
+  return "id";
+}
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const language = useSyncExternalStore(
+    subscribeLang,
+    getLangSnapshot,
+    getLangServerSnapshot
+  );
 
   const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
     localStorage.setItem("recoin_lang", lang);
     window.dispatchEvent(new Event("recoin_lang_changed"));
   };
